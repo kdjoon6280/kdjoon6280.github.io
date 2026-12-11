@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.kdjoon6280.djgs",
+    "sha256_cert_fingerprints": ["4A:E2:C2:EB:E7:7C:D7:CC:2F:3C:40:AE:D3:5C:3B:C3:BB:B6:0D:AB:1C:84:46:F8:18:58:02:CE:4D:8D:28:16"]
+  }
+}]
