@@ -112,7 +112,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,sp3:false,sAt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12131210',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12131216',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -1593,9 +1593,9 @@ function lobbyDraw(dt){
  bg(dt,'#5cc6ff','#ffe2a8');
  ctx.fillStyle='#95d468';ell(W/2,H+60,W*.9,200);ctx.fill();
  panel(10,10,W-20,104,22,'#fff4dc',4);
- avatar(62,62,38,SV.av,'#ffd23f');hit(24,24,76,76,()=>{SV.av=SPK[(SPK.indexOf(SV.av)+1)%5];save();});
- T('터치해서 변경',62,108,10,'#7d7393','center',false);
- T(SV.name,112,40,22,'#3a2a5c','left',false);badge(112+tw(SV.name,22)+18,40,11,tierOf(SV.lp).i);myMedals(112+tw(SV.name,22)+44,42,10);hit(108,22,220,36,()=>{let n;do n=pick(NICK);while(n===SV.name);SV.name=n;save();});
+ avatar(62,62,38,SV.av,'#ffd23f');hit(24,24,76,76,()=>{LB.modal={t:'prof'};});
+ T('프로필',62,108,10,'#7d7393','center',false);
+ T(SV.name,112,40,22,'#3a2a5c','left',false);badge(112+tw(SV.name,22)+18,40,11,tierOf(SV.lp).i);myMedals(112+tw(SV.name,22)+44,42,10);hit(108,22,220,36,()=>{LB.modal={t:'prof'};});
  pill(112,56,60,22,'#3d8bff','Lv.'+SV.lv,14);
  rr(180,60,160,14,7);ctx.fillStyle=OUT;ctx.fill();rr(182,62,156*SV.xp/pNeed(),10,5);ctx.fillStyle='#4fd1ff';ctx.fill();T(SV.xp+'/'+pNeed(),260,88,12,'#7d7393','center',false);
  rr(370,32,150,40,20);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=OUT;ctx.stroke();candy(392,52,10);T(String(SV.candy),414,53,20,'#ff5fa8','left',false);circ(500,52,13);ctx.lineWidth=2.5;ctx.strokeStyle=OUT;fs('#35c46a');T('+',500,53,20,'#fff');hit(370,30,152,44,()=>{LB.tab='cash';LB.sel=null;});
@@ -1787,7 +1787,7 @@ function lobbyModal(){
  const M=LB.modal;ctx.fillStyle='rgba(42,31,61,.6)';ctx.fillRect(0,0,W,H);
  OVL=true;hit(0,0,W,H,()=>{});
  if(M.t==='skin'||M.t==='cash')panel(50,300,W-100,340,26,'#fff8ea',5);
- if(M.t==='rank')rankModal();else if(M.t==='wkres')wkResModal();else if(M.t==='rules')rulesModal();else if(M.t==='prob')probModal();else if(M.t==='pvp')pvpModal();else if(M.t==='dev')devLobby();else if(M.t==='rrou')rrouModal();else if(M.t==='rou')rouModal();else if(M.t==='att')attModal();else if(M.t==='season')seasonModal();else if(M.t==='seasonEnd')seasonEndModal();
+ if(M.t==='rank')rankModal();else if(M.t==='wkres')wkResModal();else if(M.t==='rules')rulesModal();else if(M.t==='prob')probModal();else if(M.t==='pvp')pvpModal();else if(M.t==='dev')devLobby();else if(M.t==='rrou')rrouModal();else if(M.t==='prof')profModal();else if(M.t==='rou')rouModal();else if(M.t==='att')attModal();else if(M.t==='season')seasonModal();else if(M.t==='seasonEnd')seasonEndModal();
  if(M.t==='skin'){const u=UD[M.u],pr=skinPrice(u,M.k),ok=SV.candy>=pr;
   critter(W/2,400,46,u.sp,u.cl,{moving:true,skin:M.k});T(SKT[M.k].n+' '+u.name,W/2,476,22,'#3a2a5c','center',false);
   candy(W/2-36,512,10);T(String(pr),W/2-16,513,20,ok?'#ff5fa8':'#ff4d4d','left',false);
@@ -1834,6 +1834,20 @@ function lobbyFx(dt){
  verBanner();if(LB.toast){LB.toast.t-=dt;ctx.globalAlpha=clamp(LB.toast.t*2,0,1);const w=tw(LB.toast.s,17)+40;panel(W/2-w/2,830,w,42,21,'#3a2a5c');T(LB.toast.s,W/2,851,17,'#fff');ctx.globalAlpha=1;if(LB.toast.t<=0)LB.toast=null;}
 }
 function verBanner(){if(!NEWVER)return;const pz=1+.03*Math.sin(TIME*5);ctx.save();ctx.translate(W/2,H-150);ctx.scale(pz,pz);ctx.translate(-W/2,-(H-150));btn(W/2-150,H-176,300,52,'새 버전이 나왔어요! 업데이트 ▶',null,'#ff5d6c',true,()=>{cloudPush();setTimeout(()=>location.reload(),400);},17);ctx.restore();}
+function nameInput(){if(document.getElementById('nmIn'))return;const r=cv.getBoundingClientRect(),k=r.width/W,e=document.createElement('input');e.id='nmIn';e.maxLength=8;e.value=SV.name;e.placeholder='닉네임 (최대 8자)';
+ Object.assign(e.style,{position:'fixed',left:(r.left+90*k)+'px',top:(r.top+392*k)+'px',width:(360*k)+'px',height:(52*k)+'px',fontSize:Math.max(16,22*k)+'px',fontFamily:'Jua,sans-serif',textAlign:'center',border:'3px solid #3a2a5c',borderRadius:(14*k)+'px',zIndex:50,outline:'none',background:'#fff'});
+ const done=ok=>{if(e._d||!e.parentNode)return;e._d=1;const v=e.value.trim().slice(0,8);if(ok&&v){SV.name=v;save();pushRank();LB.toast={s:'닉네임 변경 완료!',t:1.5};}try{e.remove();}catch(_){}LB.nmEdit=false;};
+ e.addEventListener('keydown',ev=>{if(ev.key==='Enter')done(true);if(ev.key==='Escape')done(false);});e.addEventListener('blur',()=>done(true));document.body.appendChild(e);LB.nmEdit=true;setTimeout(()=>{e.focus();e.select();},30);}
+function profModal(){panel(40,170,W-80,640,26,'#fff8ea',5);T('프로필',W/2,212,28,'#3a2a5c','center',false);closeX(W-62,196,()=>{const e=document.getElementById('nmIn');if(e)e.blur();LB.modal=null;});
+ avatar(W/2,300,52,SV.av,'#ffd23f');T('Lv.'+SV.lv+' · '+tierOf(SV.lp).name,W/2,372,14,'#7d7393','center',false);
+ if(!LB.nmEdit){rr(90,392,360,52,14);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=OUT;ctx.stroke();T(SV.name,W/2,419,22,'#3a2a5c','center',false);hit(90,392,360,52,nameInput);}
+ btn(90,454,176,44,'닉네임 직접 입력',null,'#3d8bff',true,nameInput,15);
+ btn(274,454,176,44,'랜덤 닉네임',null,'#9b5cff',true,()=>{const e=document.getElementById('nmIn');if(e)e.remove();LB.nmEdit=false;let n;do n=pick(NICK);while(n===SV.name);SV.name=n;save();pushRank();},15);
+ T('프로필 사진',W/2,528,15,'#3a2a5c','center',false);
+ SPK.forEach((k,i)=>{const x=W/2-160+i*80,y=578,on=SV.av===k;if(on){ctx.fillStyle='#ffd23f';circ(x,y,36);ctx.fill();}avatar(x,y,30,k,on?'#ff9f1c':'#e3dcef');hit(x-34,y-34,68,68,()=>{SV.av=k;save();pushRank();sfx('merge');});});
+ T(IS_WEB?(FB.st==='ok'?'구글 계정 연결됨 · 서버 자동 저장':'게스트 · 이 기기에만 저장돼요'):'이 기기의 브라우저에 저장돼요',W/2,640,13,FB.st==='ok'?'#1d8a45':'#7d7393','center',false);
+ btn(70,664,W-140,58,'로그인 화면으로 가기',null,'#ff5d6c',true,()=>{const e=document.getElementById('nmIn');if(e)e.remove();LB.nmEdit=false;save();cloudPush();LB.modal=null;SCR='login';sfx('go');},19);
+ btn(70,734,W-140,52,'닫기',null,'#9a8fb8',true,()=>{const e=document.getElementById('nmIn');if(e)e.blur();LB.modal=null;},17);}
 function guideTab(){
  const sub=[['merge','합성'],['trait','시너지'],['best','추천 유닛'],['item','아이템']];
  sub.forEach(([k,n],i)=>{const on=LB.gtab===k;btn(17+i*128,130,122,44,n,null,on?'#3d8bff':'#9a8fb8',true,()=>{LB.gtab=k;},16);});
