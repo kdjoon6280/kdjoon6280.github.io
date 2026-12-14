@@ -190,7 +190,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12150209',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12150213',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -1222,7 +1222,11 @@ function shopDraw(){
   if(G.gold<price(d)){rr(x,Y,w,h,14);ctx.fillStyle='rgba(42,31,61,.3)';ctx.fill();}
   if(G.lock){rr(x,Y,w,h,14);ctx.fillStyle='rgba(60,110,200,.28)';ctx.fill();rr(x,Y,w,h,14);ctx.lineWidth=4;ctx.strokeStyle='#3d8bff';ctx.stroke();padlock(x+w-16,Y+18,true,13);}
   if(fr){const mn=fr.a===id?1:2;rr(x+3,Y+56,34,34,9);ctx.fillStyle=fc;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=OUT;ctx.stroke();critter(x+20,Y+76,10,fr.sp,fr.cl,{still:true,noSh:true});pill(x-1,Y+88,44,13,fc,'→'+FSH[fr.id],8,'#3a2a5c');numBadge(x+36,Y+58,mn,fc);
-   if(ms>=2)pill(x+w/2-44,Y-12,88,20,'#35c46a','✓ '+mn+'번 재료 완성',11);else if(G.helpOn)pill(x+w/2-44,Y-12,88,20,fc,FSH[fr.id]+' '+mn+'번'+(ms?' ★'+ms:''),11,'#3a2a5c');}
+   const oth=fr.a===id?fr.b:fr.a,om=maxStar(oth),on2=mn===1?2:1;
+   if(ms>=2){rr(x,Y,w,h,14);ctx.fillStyle='rgba(42,31,61,.42)';ctx.fill();ctx.save();ctx.translate(x+w/2,Y+50);ctx.lineCap='round';for(const [lw2,c] of [[14,OUT],[8,'#ff4d4d']]){ctx.lineWidth=lw2;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(-22,-22);ctx.lineTo(22,22);ctx.moveTo(22,-22);ctx.lineTo(-22,22);ctx.stroke();}ctx.restore();
+    pill(x+w/2-46,Y-12,92,20,'#35c46a','✓ '+mn+'번 완성',11);rr(x+4,Y+96,w-8,24,10);ctx.fillStyle='rgba(255,255,255,.95)';ctx.fill();T(om>=2?'융합 준비 끝!':on2+'번만 모으세요',x+w/2,Y+108,11,'#ff4d4d','center',false);}
+   else if(om>=2){ctx.save();ctx.globalAlpha=.75+.25*Math.sin(TIME*8);pill(x+w/2-46,Y-12,92,20,'#ff4d4d',mn+'번 필요!',12);ctx.restore();}
+   else if(G.helpOn)pill(x+w/2-44,Y-12,88,20,fc,FSH[fr.id]+' '+mn+'번'+(ms?' ★'+ms:''),11,'#3a2a5c');}
   hit(x,y,w,h,()=>buy(k));
  }
 }
@@ -1792,7 +1796,7 @@ function medal(x,y,r,pl,lab){ctx.lineWidth=2;ctx.strokeStyle=OUT;ctx.beginPath()
 function myMedals(x,y,r){const M=SV.medals;if(!M||M.wk!==weekKey())return 0;let n=0;for(const [b,l] of [['rank','랭'],['pvp','대'],['def','던']])if(M[b]){medal(x+n*(r*2.4),y,r,M[b],l);n++;}return n;}
 function rankModal(){const M=LB.modal,b=M.b||'rank';wkEnsure();panel(16,110,W-32,768,26,'#fff8ea',5);T('주간 랭킹',W/2,148,28,'#3a2a5c','center',false);closeX(W-44,134,()=>{LB.modal=null;});
  T('초기화까지 '+weekLeft()+'일 · 매주 월요일 0시',W/2,176,13,'#7d7393','center',false);
- ['rank','pvp','def'].forEach((k,i)=>btn(34+i*160,192,150,40,RKB[k].n,null,b===k?'#ff5d6c':'#9a8fb8',true,()=>{M.b=k;},16));
+ if(b==='pvp')M.b='rank';['rank','def'].forEach((k,i)=>btn(34+i*240,192,230,40,RKB[k].n,null,(M.b||'rank')===k?'#ff5d6c':'#9a8fb8',true,()=>{M.b=k;},16));
  T(RKB[b].d,W/2,248,13,'#3a2a5c','center',false);
  const L=boardList(b,SV.wk,LB.rk),mi=L.findIndex(x=>x.me);
  const row=(x,i,y)=>{rr(36,y,W-72,48,12);ctx.fillStyle=x.me?'#ffe066':'#fff';ctx.fill();ctx.lineWidth=x.me?3:2;ctx.strokeStyle=OUT;ctx.stroke();
@@ -1804,7 +1808,7 @@ function rankModal(){const M=LB.modal,b=M.b||'rank';wkEnsure();panel(16,110,W-32
  else{T('보상  1위 별사탕 500+열쇠 3 · 2위 300+2 · 3위 200+1 · 4~10위 100',W/2,800,12,'#3a2a5c','center',false);T('1~3위는 다음 주 내내 프로필 옆에 메달이 표시돼요 · AI는 연습 상대예요',W/2,826,11,'#7d7393','center',false);}
  if(LB.rk==null)T('다른 플레이어 기록 불러오는 중…',W/2,852,11,'#9a8fb8','center',false);}
 function wkResModal(){const R=SV.lastWk||{res:{},cd:0,kg:0};panel(40,240,W-80,420,26,'#fff8ea',5);T('지난주 랭킹 결과',W/2,282,26,'#3a2a5c','center',false);
- ['rank','pvp','def'].forEach((b,i)=>{const pl=R.res[b]||0,y=316+i*72;rr(70,y,W-140,60,14);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=OUT;ctx.stroke();T(RKB[b].n,94,y+30,18,'#3a2a5c','left',false);
+ ['rank','def'].forEach((b,i)=>{const pl=R.res[b]||0,y=330+i*80;rr(70,y,W-140,60,14);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=OUT;ctx.stroke();T(RKB[b].n,94,y+30,18,'#3a2a5c','left',false);
   if(pl>0&&pl<=3)medal(W-110,y+34,15,pl);T(pl?pl+'위':'기록 없음',W-90,y+31,18,pl&&pl<=3?'#ff5d6c':'#7d7393','right',false);});
  candy(W/2-70,548,10);T('+'+R.cd,W/2-52,549,18,'#3a2a5c','left',false);keyIcon(W/2+40,549,10);T('+'+R.kg,W/2+56,550,18,'#3a2a5c','left',false);
  btn(W/2-90,580,180,56,'확인',null,'#35c46a',true,()=>{LB.wkres=false;LB.modal=null;confetti();},20);}
@@ -2410,7 +2414,7 @@ const GT_MG=[
  {t:'3. 모래벽 깨기',d:['모래벽 바로 옆 칸에서 합치면 벽이 깨져요!','손가락처럼 알을 모래 옆 알 위로 끌어다 합쳐 보세요.','벽 속에는 영웅·에너지(⚡+10)·보물(점수)이 숨어 있어요.'],py:60,dim:.25,noArrow:1,prep:()=>mgTutPair(1,true),snap:()=>({c:mgCovN()}),ok:t=>mgCovN()<t.c,
   drag:()=>{const P2=MG.tp;if(!P2)return null;const [a,b]=P2;const A=MG.g[a[1]][a[0]],B=MG.g[b[1]][b[0]];if(!A||!B)return null;const p=mgP(...a),q=mgP(...b);return [p[0],p[1],q[0],q[1]];}},
  {t:'4. 손님 주문 = 판매',d:['위쪽 손님이 원하는 영웅·레벨이 있으면 [전달] 버튼이 떠요.','전달하면 영웅을 팔고 점수를 받아요! 첫 손님 주문을 Lv2로 바꿔 드렸어요.'],py:330,dim:.3,prep:()=>{if(!mgFindPair(2)&&!mgCanFill({items:[{sp:MG.tsp,lv:2}]}))mgTutPair(2,false);MG.orders[0]={who:'cat',cl:'warrior',items:[{sp:MG.tsp,lv:2}],rew:30,t:0};},hl:()=>[20,86,140,200],snap:()=>({d:MG.done}),ok:t=>MG.done>t.d},
- {t:'5. 한 등급 더 올려서 판매',d:['이번 손님은 Lv3을 원해요! Lv2 두 개를 합쳐 Lv3을 만들고','[전달]을 눌러 판매해요. 레벨이 높을수록 점수가 훨씬 커져요!'],py:330,dim:.25,noArrow:1,prep:()=>{mgTutPair(2,false);MG.orders[0]={who:'dog',cl:'archer',items:[{sp:MG.tsp,lv:3}],rew:60,t:0};},snap:()=>({d:MG.done}),ok:t=>MG.done>t.d,
+ {t:'5. 한 등급 더 올려서 판매',d:()=>mgCanFill(MG.orders[0])?['Lv3 완성! 이제 위쪽 첫 번째 손님의','[전달] 버튼을 눌러 판매하세요! (노란 화살표)']:['이번 손님은 Lv3을 원해요!','먼저 Lv2 두 개를 합쳐 Lv3을 만들어요.'],py:330,dim:.25,hl:()=>mgCanFill(MG.orders[0])?[20,86,140,200]:null,prep:()=>{mgTutPair(2,false);MG.orders[0]={who:'dog',cl:'archer',items:[{sp:MG.tsp,lv:3}],rew:60,t:0};},snap:()=>({d:MG.done}),ok:t=>MG.done>t.d,
   drag:()=>{const L=mgFindPair(2);if(!L)return null;const p=mgP(...L[0]),q=mgP(...L[1]);return [p[0],p[1],q[0],q[1]];}},
  {t:'6. 이제 혼자 해 봐요!',d:['소환 → 합치기(벽 옆이면 벽도 깨짐) → 주문 판매를 반복해요.','에너지(⚡)가 다 떨어지면 [끝내기]로 보상을 받아요.','큰 레벨 주문일수록 점수가 높아요!'],next:'시작!',py:360}];
 // candy dungeon tour
