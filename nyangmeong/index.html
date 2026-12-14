@@ -190,7 +190,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12150205',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12150207',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -1811,10 +1811,27 @@ function wkResModal(){const R=SV.lastWk||{res:{},cd:0,kg:0};panel(40,240,W-80,42
 
 /* ---------- loading / login ---------- */
 const TIPS=['같은 유닛 3마리를 모으면 ★2로 합성돼요','골드를 10씩 모으면 매 라운드 이자를 받아요','재료 아이템 2개를 한 유닛에 끼우면 완성!','체력이 낮을수록 공동 선택에서 먼저 골라요','S등급 유닛은 ★2만 돼도 판을 뒤집어요'];
+function logoText(str,x,y,sz,c1,c2,ow){ctx.font=sz+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+ ctx.fillStyle='rgba(42,31,61,.55)';ctx.fillText(str,x+3,y+7);ctx.lineWidth=ow+6;ctx.strokeStyle=OUT;ctx.strokeText(str,x,y+4);ctx.lineWidth=ow;ctx.strokeStyle=OUT;ctx.strokeText(str,x,y);
+ const g=ctx.createLinearGradient(0,y-sz/2,0,y+sz/2);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.fillText(str,x,y);
+ ctx.save();ctx.beginPath();ctx.rect(x-W,y-sz/2,W*2,sz*.32);ctx.clip();ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillText(str,x,y);ctx.restore();}
+function gameLogo(cx,cy,k){const t=TIME,b=Math.sin(t*2.4)*3;ctx.save();ctx.translate(cx,cy+b);ctx.scale(k,k);
+ ctx.save();ctx.globalCompositeOperation='lighter';const gl=ctx.createRadialGradient(0,-20,20,0,-20,210);gl.addColorStop(0,'rgba(255,240,160,.55)');gl.addColorStop(1,'rgba(255,200,80,0)');ctx.fillStyle=gl;ctx.fillRect(-240,-200,480,360);ctx.restore();
+ ctx.save();ctx.rotate(t*.25);for(let i=0;i<12;i++){ctx.rotate(.5236);ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(-22,-220);ctx.lineTo(22,-220);ctx.closePath();ctx.fill();}ctx.restore();
+ ctx.save();ctx.rotate(-.05);logoText('냥멍',0,-40,112,'#fff27a','#ff9f1c',14);ctx.restore();
+ // ribbon
+ ctx.save();ctx.translate(0,52);ctx.rotate(-.03);const rw=300,rh=70;ctx.lineJoin='round';
+ for(const sd of [-1,1]){ctx.beginPath();ctx.moveTo(sd*(rw/2-10),-rh/2+16);ctx.lineTo(sd*(rw/2+48),-rh/2+16);ctx.lineTo(sd*(rw/2+28),rh/2-4);ctx.lineTo(sd*(rw/2+52),rh/2+20);ctx.lineTo(sd*(rw/2-10),rh/2+20);ctx.closePath();ctx.fillStyle='#b8203a';ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=OUT;ctx.stroke();}
+ ctx.beginPath();ctx.moveTo(-rw/2,-rh/2);ctx.quadraticCurveTo(0,-rh/2-14,rw/2,-rh/2);ctx.lineTo(rw/2,rh/2);ctx.quadraticCurveTo(0,rh/2-14,-rw/2,rh/2);ctx.closePath();const rg=ctx.createLinearGradient(0,-rh/2,0,rh/2);rg.addColorStop(0,'#ff6b7d');rg.addColorStop(1,'#e0304a');ctx.fillStyle=rg;ctx.fill();ctx.lineWidth=5;ctx.strokeStyle=OUT;ctx.stroke();
+ logoText('히어로즈',0,-6,58,'#ffffff','#ffe3a0',10);ctx.restore();
+ // sword + shield emblem sides
+ for(const sd of [-1,1]){ctx.save();ctx.translate(sd*150,-60);ctx.rotate(sd*.35+Math.sin(t*3+sd)*.06);star(0,0,18,'#ffd23f');ctx.restore();}
+ for(let i=0;i<6;i++){const a=t*1.2+i*1.047,R2=170+Math.sin(t*3+i)*10;ctx.globalAlpha=.5+.5*Math.sin(t*5+i);star(Math.cos(a)*R2,Math.sin(a)*R2*.45-10,6+(i%3)*2,i%2?'#fff6b8':'#ffd23f');}ctx.globalAlpha=1;
+ ctx.restore();}
 function loadingDraw(dt){
  bg(dt,'#5cc6ff','#ffe2a8');ctx.fillStyle='#95d468';ell(W/2,H+60,W*.9,220);ctx.fill();
  LG.p=Math.min(100,LG.p+dt*(LG.p<70?55:LG.p<95?30:18));
- ctx.save();ctx.translate(W/2,250);ctx.rotate(-.04);T('냥멍',0,-36,80,'#ffd23f');T('히어로즈',0,42,64,'#fff');ctx.restore();
+ gameLogo(W/2,178,1);
  battleScene(0,340,W,220,false);
  rr(60,580,W-120,34,17);ctx.fillStyle=OUT;ctx.fill();rr(64,584,(W-128)*LG.p/100,26,13);ctx.fillStyle='#ffd23f';ctx.fill();rr(64,584,(W-128)*LG.p/100,10,5);ctx.fillStyle='rgba(255,255,255,.45)';ctx.fill();
  T(Math.floor(LG.p)+'%',W/2,598,20,'#fff');T(LG.p<35?'캐릭터를 깨우는 중…':LG.p<70?'전장을 준비하는 중…':LG.p<100?'상점 문을 여는 중…':'준비 완료!',W/2,642,16,'#3a2a5c','center',false);
@@ -1824,9 +1841,9 @@ function loadingDraw(dt){
 }
 function loginDraw(dt){
  bg(dt,'#5cc6ff','#ffe2a8');ctx.fillStyle='#95d468';ell(W/2,H+60,W*.9,220);ctx.fill();
- ctx.save();ctx.translate(W/2,200);ctx.rotate(-.04);T('냥멍',0,-30,72,'#ffd23f');T('히어로즈',0,40,58,'#fff');ctx.restore();
- battleScene(0,262,W,190,false);
- panel(50,460,W-100,330,26,'#fff8ea',4);
+ gameLogo(W/2,138,.92);
+ battleScene(0,272,W,186,false);
+ panel(50,462,W-100,330,26,'#fff8ea',4);
  myAv(98,500,26,'#ffd23f');T(SV.name,136,492,20,'#3a2a5c','left',false);T('Lv.'+SV.lv+' · '+tierOf(SV.lp).name,136,516,14,'#7d7393','left',false);
  btn(80,550,W-160,64,'게스트로 시작',null,'#ff5d6c',true,()=>{SCR='lobby';sfx('go');},24);
  if(IS_WEB){if(FB.st==='ok')btn(80,628,W-160,56,'구글 계정으로 시작',(FB.user.email||'').slice(0,28),'#3d8bff',true,()=>{SCR='lobby';sfx('go');},17);
