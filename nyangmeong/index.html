@@ -1912,8 +1912,7 @@ function homeTab(){const t=tierOf(SV.lp),td=today();
  battleScene(17,260,W-34,232,true);
  // big mode buttons
  btn(17,502,W-34,86,'🏆 랭크 게임','LP 획득 · 보상 1.5배 · 티어별 강한 AI','#ff5d6c',true,()=>newGame('rank'),30);
- const hw=(W-44)/2;btn(17,598,hw,74,'일반 게임','오늘의 규칙 적용 · 연습','#35c46a',true,()=>newGame('normal'),22);
- btn(27+hw,598,hw,74,'1:1 대결','고스트 덱과 한 판','#9b5cff',true,()=>{LB.modal={t:'pvp'};loadDecks();},22);
+ btn(17,598,W-34,74,'일반 게임','오늘의 규칙 적용 · LP 변동 없이 자유롭게 연습','#35c46a',true,()=>newGame('normal'),24);
  {const dd=dunDay(),left=DUNS.reduce((a,d0)=>a+DUN_TRIES-dd[d0.k],0);btn(17,682,W-34,74,'재화 던전','별사탕 · 열쇠 · 통조림 · 오늘 '+left+'/9회 남음','#ff9f1c',true,()=>{LB.modal={t:'dun'};},22);if(left){circ(W-28,688,12);fs('#ff3b4d');T(String(left),W-28,689,12,'#fff');}}
  // compact missions
  ensureDaily();{const y=766,L=SV.dm.list,dn=L.filter(m=>m.c).length;rr(17,y,W-34,92,18);ctx.fillStyle='#fff8ea';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=OUT;ctx.stroke();
