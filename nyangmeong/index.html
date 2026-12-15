@@ -195,7 +195,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,awk:{},ast:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12160103',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12160118',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -583,13 +583,15 @@ const uRect=u=>{if(!u)return null;const [x,y]=uPx(u);return [x-32,y-34,64,66];};
 const onMine=(x,y)=>{[x,y]=unZoom(x,y);const cx=Math.floor((x-BX)/CELL),cy=Math.floor((y-BY)/CELL);return cx>=0&&cx<COLS&&cy>=4&&cy<ROWS;};
 const fbtRects=()=>(G.fbtL||[]).map(b=>[b.x-38,b.y-(HV()?52:66)-4,76,40]);
 const posKey=()=>onBoard().map(u=>u.uid+':'+u.x+','+u.y).sort().join('|');
+const R_DEP=()=>{const w=tw('배치 '+onBoard().length+'/'+G.lvl,19)+20;return [BX+COLS*CELL-6-w,BY+4*CELL-14,w,28];},R_LOCK=()=>[256,SHY+10,66,46];
 const R_FUSEOK=()=>[60,580,(W-140)/2,64];
 const corner=u=>u&&!u.bench&&u.y===ROWS-1&&(u.x===0||u.x===COLS-1);
 const guarded=u=>u&&!u.bench&&onBoard().some(o=>o!==u&&Math.abs(o.x-u.x)<=1&&Math.abs(o.y-u.y)<=1);
 function tSwapIn(u,x,y){const o=atCell(x,y);if(o===u)return;if(o)swap(u,o);else{u.bench=false;u.x=x;u.y=y;}}
 const TSTEP=[
  // ── 1장: 첫 전투 전 ──
- {ch:1,t:'전장에 배치할 영웅을 골라보세요',d:['지금은 Lv.2라 최대 2마리까지 배치할 수 있어요.','노랗게 빛나는 영웅 카드를 눌러 사 보세요.'],
+ {ch:1,t:'배치 인원 확인',d:['지금은 Lv.2라 최대 2마리까지 배치할 수 있어요.','화살표가 가리키는 [배치 0/2]에서 언제든 확인해요.'],hl:R_DEP,arrow:1,next:'알겠어요',prep:()=>{tShop([TA,TB]);tGold(10);}},
+ {ch:1,t:'전장에 배치할 영웅을 골라보세요',d:['노랗게 빛나는 영웅 카드를 눌러 사 보세요.'],
   prep:()=>{tShop([TA,TB]);tGold(10);},hl:()=>tCards(TA)[0],tap:()=>tCards(TA).slice(0,1),ok:()=>tHas(TA)},
  {ch:1,t:'구매한 영웅은 대기석으로',d:['구매한 영웅은 먼저 대기석에 들어와요.','여기서 전장에 내보낼 영웅을 골라요.'],hl:R_BENCH,next:'알겠어요'},
  {ch:1,t:'다른 영웅도 사 볼까요?',d:()=>['남은 골드로 영웅을 더 사거나 경험치를 살 수 있어요.','이번엔 다른 영웅 '+NM(TB)+'를 사 봐요.'],
@@ -600,9 +602,11 @@ const TSTEP=[
   hl:()=>uRect(tU(TA,2)),hl2:R_MINE,drag:{src:u=>u.id===TA&&u.star===2&&u.bench,dst:(x,y)=>onMine(x,y)},ok:()=>tOn(TA,2)},
  {ch:1,t:'★1 영웅도 올려요',d:()=>['이번엔 '+NM(TB)+'를 전장에 올려','배치 2/2를 채워요.'],
   hl:()=>uRect(tU(TB)),hl2:R_MINE,drag:{src:u=>u.id===TB&&u.bench,dst:(x,y)=>onMine(x,y)},ok:()=>tOn(TB)},
- {ch:1,t:'레벨업 = 배치 칸 +1',d:()=>['지금 Lv.'+G.lvl+' · 배치 '+onBoard().length+'/'+G.lvl+'이에요.','파란 레벨업 버튼을 눌러 Lv.3을 만들어 보세요.'],
+ {ch:1,t:'배치가 꽉 찼어요',d:()=>['지금 Lv.'+G.lvl+' · 배치 '+onBoard().length+'/'+G.lvl+'이에요.','더 올리려면 레벨을 올려야 해요.'],hl:R_DEP,arrow:1,next:'다음'},
+ {ch:1,t:'레벨업 = 배치 칸 +1',d:['파란 레벨업 버튼(경험치 구매)을 눌러','Lv.3을 만들어 보세요.'],
   prep:()=>{tGold(4);if(G.lvl<3)G.xp=Math.max(G.xp,(XPN[G.lvl]||4)-4);},hl:R_XP,tap:()=>[R_XP()],ok:()=>G.lvl>=3},
- {ch:1,t:'Lv.3 · 배치 2/3',d:()=>['한 칸이 늘었어요! '+NM(TC)+'를 사서','전장에 올려 3/3을 채워요.'],
+ {ch:1,t:'배치 칸이 생겼어요!',d:()=>['Lv.'+G.lvl+'이 되어 배치가 '+onBoard().length+'/'+G.lvl+'이 됐어요.','한 마리를 더 올릴 수 있어요.'],hl:R_DEP,arrow:1,next:'다음'},
+ {ch:1,t:'세 번째 영웅 고르기',d:()=>[NM(TC)+'를 사서 전장에 올려 3/3을 채워요.'],
   prep:()=>{tShop([TC]);tGold(1);},hl:()=>tCards(TC)[0],tap:()=>tCards(TC),ok:()=>tHas(TC)},
  {ch:1,t:'세 번째 영웅 배치',d:()=>[NM(TC)+'를 전장으로 끌어다 놓아','배치 3/3을 채워요.'],
   hl:()=>uRect(tU(TC)),hl2:R_MINE,drag:{src:u=>u.id===TC&&u.bench,dst:(x,y)=>onMine(x,y)},ok:()=>tOn(TC)},
@@ -612,6 +616,9 @@ const TSTEP=[
   prep:()=>tGold(4),hl:R_ROLL,tap:()=>[R_ROLL()],snap:()=>({r:G.rolls||0}),ok:T0=>(G.rolls||0)>T0.r,after:()=>tShop([TB,TB])},
  {ch:1,t:'전장 영웅의 재료가 나왔어요',d:()=>{const n=Math.min(3,tCnt(TB));return ['전장에 둔 ★1 '+NM(TB)+' 재료 두 장이에요.','둘 다 사서 ★2로 합성해요.  '+(tHas(TB,2)?'★2 완성!':n+' / 3')];},
   prep:()=>tGold(2),hl:()=>tCards(TB)[0],tap:()=>tCards(TB),ok:()=>tHas(TB,2),big:()=>{const n=Math.min(3,tCnt(TB));return tHas(TB,2)?'★2':n+'/3';}},
+ {ch:1,t:'자물쇠로 상점 잠그기',d:['원하는 영웅이 있는데 골드가 부족하면 [자물쇠]를 눌러 상점을 잠가요.','잠그면 다음 라운드에 상점이 자동으로 바뀌지 않아, 골드를 모아 나중에 살 수 있어요.'],
+  prep:()=>{tShop(['u52','u41']);G.lock=false;},hl:R_LOCK,tap:()=>[R_LOCK()],ok:()=>G.lock},
+ {ch:1,t:'잠겼어요!',d:['자물쇠가 주황색이면 잠긴 상태예요.','다시 누르면 풀리고, 새로고침은 잠겨 있어도 직접 할 수 있어요.'],hl:R_LOCK,arrow:1,next:'다음',onNext:()=>{G.lock=false;}},
  {ch:1,t:'아이템 장착',d:['왼쪽 아이템 칸에 장비가 들어왔어요.','장비를 끌어서 원하는 아군 영웅 위에 놓으세요.'],
   prep:()=>{if(!G.inv.length)addInv(CK[0],true);},hl:R_ITEM,hl2:R_MINE,drag:'item',snap:()=>({it:itemsN()}),ok:T0=>itemsN()>T0.it},
  {ch:1,t:'전투 시작!',d:['준비가 끝나면 [전투 시작]을 눌러요.','평소에는 준비 시간이 끝나면 자동으로 시작돼요.'],hl:R_GO,tap:()=>[R_GO()],ok:()=>G.phase!=='plan'},
@@ -726,7 +733,7 @@ function tutDraw(dt){const g=G.tg,S=TSTEP[g.s];if(!S){tgEnd(false);return;}
  for(const h of [hl,hl2])if(h){const a=.6+.4*Math.sin(TIME*6);rr(h[0]-3,h[1]-3,h[2]+6,h[3]+6,14);ctx.lineWidth=4;ctx.strokeStyle='rgba(255,226,60,'+a+')';ctx.stroke();}
  if(S.drag==='item'&&G.inv.length&&P.dragIt==null){const k=G.inv[0],bb=1+.06*Math.sin(TIME*6);circ(42,208,40*bb);fs('#fff6b8',false);ctx.lineWidth=4;ctx.strokeStyle='#ffd23f';ctx.stroke();itemIcon(k,42,208,62*bb);}
  if(S.drag&&hl&&hl2&&!P.drag&&P.dragIt==null){const k=(TIME*.7)%1,e=k<.15?0:k>.85?1:(k-.15)/.7;const sx=hl[0]+hl[2]/2,sy=hl[1]+hl[3]/2,tx=hl2[0]+hl2[2]/2,ty=hl2[1]+hl2[3]*.5,x=sx+(tx-sx)*e,y=sy+(ty-sy)*e;ctx.globalAlpha=k>.9?1-(k-.9)*10:1;tHand(x,y,k<.15||k>.85);ctx.globalAlpha=1;}
- else if(hl&&!S.next&&!S.drag){const bx=hl[0]+hl[2]/2,up=hl[1]>150,by=up?hl[1]-6+Math.sin(TIME*6)*6:hl[1]+hl[3]+6-Math.sin(TIME*6)*6,s=up?1:-1;ctx.fillStyle='#ffe23c';ctx.lineWidth=3;ctx.strokeStyle=OUT;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-16,by-22*s);ctx.lineTo(bx-6,by-22*s);ctx.lineTo(bx-6,by-40*s);ctx.lineTo(bx+6,by-40*s);ctx.lineTo(bx+6,by-22*s);ctx.lineTo(bx+16,by-22*s);ctx.closePath();ctx.fill();ctx.stroke();}
+ else if(hl&&(!S.next||S.arrow)&&!S.drag){const bx=hl[0]+hl[2]/2,up=hl[1]>150,by=up?hl[1]-6+Math.sin(TIME*6)*6:hl[1]+hl[3]+6-Math.sin(TIME*6)*6,s=up?1:-1;ctx.fillStyle='#ffe23c';ctx.lineWidth=3;ctx.strokeStyle=OUT;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-16,by-22*s);ctx.lineTo(bx-6,by-22*s);ctx.lineTo(bx-6,by-40*s);ctx.lineTo(bx+6,by-40*s);ctx.lineTo(bx+6,by-22*s);ctx.lineTo(bx+16,by-22*s);ctx.closePath();ctx.fill();ctx.stroke();}
  if(S.big&&hl){const s=S.big();const w=tw(s,34)+36,bx=clamp(hl[0]+hl[2]/2-w/2,8,W-w-8),by=hl[1]-104;if(by>60){rr(bx,by,w,52,26);ctx.fillStyle=s==='★2'?'#ffd23f':'#fff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=OUT;ctx.stroke();T(s,bx+w/2,by+27,34,s==='★2'?'#ff5d6c':'#3a2a5c','center',false);}}
  // 패널 (제목 30 / 본문 24, 줄바꿈, 강조 영역을 피해 위치)
  const PX=14,PW=W-28,TW=PW-184,L0=typeof S.d==='function'?S.d():S.d,tl=wrapL(S.t,30,TW),bl=[];for(const l of L0)bl.push(...wrapL(l,24,PW-40));
