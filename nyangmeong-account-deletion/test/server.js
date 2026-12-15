@@ -31,11 +31,14 @@ function allowed(op, p, a, data) {
   if (!a) return false;
   // ID 토큰은 계정이 지워져도 최대 1시간 유효 (실제 Firebase와 같게): 여기서는 발급 1시간 안이면 통과
   if (Date.now() / 1000 - a.iat > 3600) return false;
-  if (seg[0] === 'data' && seg[1] === 'users') { if (op === 'get') return me(seg[2]); return me(seg[2]) && (seg[3] !== 'nyangmeong' || nmAlive(seg[2])); }
+  // data/users: 대기업총무팀 전용. 예전 냥멍 저장(nyangmeong)은 읽기·지우기만
+  if (seg[0] === 'data' && seg[1] === 'users') { if (op === 'get' || op === 'list' || op === 'delete') return me(seg[2]); return me(seg[2]) && seg[3] !== 'nyangmeong'; }
+  if (seg[0] === 'nm_saves') { if (op === 'get' || op === 'delete') return me(seg[1]); const t = S.m.get('nm_deleted/' + seg[1]); return me(seg[1]) && nmAlive(seg[1]) && data && typeof data.j === 'string' && (!t || (typeof data.born === 'number' && data.born > t.delAt)); }
   if (seg[0] === 'nm_deleted') return op === 'get' && me(seg[1]);
   if (['nm_ranks', 'nm_decks', 'nm_duo'].includes(seg[0])) { if (op === 'get' || op === 'list') return true; return me(seg[1]) && nmAlive(seg[1]); }
   if (seg[0] === 'nm_mail') { if (op === 'get' || op === 'list' || op === 'delete') return me(seg[1]); return nmAlive(a.uid) && data && data.from === a.uid && data.to === seg[1]; }
-  if (['saves', 'players'].includes(seg[0])) return op === 'get' || me(seg[1]);
+  if (['saves', 'players', 'friends', 'guilds', 'gm'].includes(seg[0])) return op === 'get' || me(seg[1]);
+  if (seg[0] === 'mail') return me(seg[1]);
   return false;
 }
 const body = (req) => new Promise(ok => { let b = ''; req.on('data', c => b += c); req.on('end', () => ok(b ? JSON.parse(b) : {})); });
@@ -62,6 +65,7 @@ http.createServer(async (req, res) => {
       if (b.op === 'set') { const prev = S.m.get(b.path); S.m.set(b.path, b.merge && prev ? Object.assign({}, prev, b.data) : b.data); return send(200, {}); }
       if (b.op === 'delete') { S.m.delete(b.path); return send(200, {}); }
     }
+    if (req.url === '/authdel') { const a = b.token ? untok(b.token) : null; if (!a) return send(403, {}); const u = S.users.get(a.uid); if (u) { S.users.delete(a.uid); S.byEmail.delete(u.email); } return send(200, {}); }
     if (req.url === '/fn/nmDeleteAccount') {
       const a = b.token ? untok(b.token) : null;
       try {

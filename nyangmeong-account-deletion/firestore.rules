@@ -1,4 +1,14 @@
 rules_version = '2';
+// ════════════════════════════════════════════════════════════════
+// djgs-202612 프로젝트 공용 Firestore 보안 규칙 (전체본)
+// 이 프로젝트를 '대기업총무팀'과 '냥멍 히어로즈' 두 게임이 같이 쓴다.
+// Firestore 규칙은 프로젝트에 한 벌뿐이라, 한쪽 게임만 넣고 배포하면 다른 게임이 막힌다.
+// → 두 저장소(djgs, kdjoon6280.github.io/nyangmeong-account-deletion)에 '같은 전체본'을 두고,
+//   어느 쪽에서 배포하든 이 파일 그대로 배포한다. 고칠 때는 두 곳을 같이 고친다.
+//   · 대기업총무팀: saves, players, friends, guilds, gm, mail, ops, market, adm, admlog, data/users
+//   · 냥멍 히어로즈: nm_ 로 시작하는 컬렉션만 (nm_saves, nm_ranks, nm_decks, nm_duo, nm_mail, nm_deleted)
+//   두 게임은 서로의 컬렉션을 읽거나 지우지 않는다.
+// ════════════════════════════════════════════════════════════════
 // 대기업총무팀 Firestore 보안 규칙
 // - 로그인한 사람만 읽을 수 있고, 각자 자기 문서만 쓸 수 있다.
 // - 운영자 우편(ops)은 아래 이메일 계정만 쓸 수 있다.
@@ -29,8 +39,8 @@ service cloud.firestore {
     match /guilds/{uid}  { allow read: if signed(); allow write: if me(uid); }
     match /gm/{uid}      { allow read: if signed(); allow write: if me(uid); }
     match /ops/{doc}     { allow read: if signed(); allow write: if admin(); }
-    // data/users/{uid}/{key}: 게임별 저장. 냥멍 히어로즈(nyangmeong)는 계정 삭제 직후 2시간 동안 옛 기기의 재업로드를 막는다
-    match /data/users/{uid}/{key} { allow read: if me(uid); allow write: if me(uid) && (key != 'nyangmeong' || nmAlive(uid)); }
+    // data/users: 대기업총무팀 전용. 예전 냥멍 저장(nyangmeong)은 읽고 지우기만 된다(냥멍이 nm_saves로 옮긴 뒤 지움)
+    match /data/users/{uid}/{key} { allow read, delete: if me(uid); allow create, update: if me(uid) && key != 'nyangmeong'; }
     // 거래소: 영웅(3)·전설(4)·신화(5) 장비만, 가격은 최소가~최소가×20. 한 사람만 즉시구매, 입찰은 마감 전·5% 이상 올려야 함
     function floorP(g) { return g == 3 ? 30 : (g == 4 ? 100 : 300); }
     function nowMs() { return request.time.toMillis(); }
@@ -72,12 +82,19 @@ service cloud.firestore {
     // 운영자 작업 기록: 운영자만
     match /admlog/{id} { allow read, write: if admin(); }
     match /saves/{uid}   { allow read: if me(uid) || admin(); allow delete: if me(uid); allow create, update: if me(uid) && request.resource.data.j is string && request.resource.data.j.size() < 900000; }
+  
 
-    // ───────── 냥멍 히어로즈 (nm_*) ─────────
+    // ───────── 냥멍 히어로즈 (nm_* 만) ─────────
     // nm_deleted/{uid}: 계정 삭제 표시 (서버 함수만 씀). lockUntil 전까지는 그 UID로 냥멍 기록을 쓸 수 없다
     function nmTomb(uid) { return /databases/$(database)/documents/nm_deleted/$(uid); }
     function nmAlive(uid) { return !exists(nmTomb(uid)) || get(nmTomb(uid)).data.lockUntil < request.time; }
     match /nm_deleted/{uid} { allow read: if me(uid); allow write: if false; }
+    match /nm_saves/{uid} {
+      allow read, delete: if me(uid);
+      // 삭제 표시가 있으면, 삭제 뒤에 새로 시작한 기록(born > delAt)만 올릴 수 있다 → 잠금(2시간)이 끝난 뒤 켜진 옛 기기도 지운 기록을 되살리지 못함
+      allow create, update: if me(uid) && nmAlive(uid) && request.resource.data.j is string && request.resource.data.j.size() < 900000
+        && (!exists(nmTomb(uid)) || (request.resource.data.born is number && request.resource.data.born > get(nmTomb(uid)).data.delAt));
+    }
     match /nm_ranks/{uid} { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }
     match /nm_decks/{uid} { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }
     match /nm_duo/{uid}   { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }

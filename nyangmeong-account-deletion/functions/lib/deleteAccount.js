@@ -2,6 +2,7 @@
 // 냥멍 히어로즈 계정 삭제 (서버 전용)
 // - 호출한 사람의 UID(로그인 토큰에서 확인)만 지운다. 요청 본문에 UID를 받지 않는다.
 // - 단계마다 '이미 지워졌으면 그냥 넘어감'이라 중간에 실패해도 다시 호출하면 이어서 끝난다(재시도 가능).
+// - 대기업총무팀 기록(saves·players·data/users 등)은 절대 지우지 않는다.
 // - 같은 Firebase 프로젝트를 쓰는 다른 게임(대기업총무팀) 기록이 있으면 로그인 계정(Auth)은 남긴다.
 //   (지우면 그 게임에도 로그인할 수 없게 되므로) → 결과에 authKept:true 로 알려준다.
 const LOCK_MS = 2 * 60 * 60 * 1000;      // 삭제 후 2시간 동안은 옛 토큰으로 기록을 다시 못 쓰게 막음
@@ -10,7 +11,8 @@ const KEEP_TOMB_MS = 30 * 24 * 3600 * 1000; // 삭제 표시(UID·시각만)는 
 function paths(uid) {
   return {
     tomb: `nm_deleted/${uid}`,
-    save: `data/users/${uid}/nyangmeong`,
+    save: `nm_saves/${uid}`,
+    oldSave: `data/users/${uid}/nyangmeong`, // 예전 저장 위치 (아직 옮기지 않은 계정)
     ranks: `nm_ranks/${uid}`,
     decks: `nm_decks/${uid}`,
     duo: `nm_duo/${uid}`,
@@ -48,7 +50,7 @@ async function deleteNyangmeongAccount({ uid, db, auth, now = Date.now(), failAt
     lockUntil: new Date(now + LOCK_MS), delAt: now, expireAt: new Date(now + KEEP_TOMB_MS) }, { merge: true });
   const done = [];
   const steps = [
-    ['save', () => db.doc(P.save).delete()],
+    ['save', async () => { await db.doc(P.save).delete(); await db.doc(P.oldSave).delete(); }],
     ['ranks', () => db.doc(P.ranks).delete()],
     ['decks', () => db.doc(P.decks).delete()],
     ['duo', () => db.doc(P.duo).delete()],

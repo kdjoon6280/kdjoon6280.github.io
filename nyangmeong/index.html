@@ -193,9 +193,9 @@ function passTick(){if(!passOn()||SV.pass.last===today())return;SV.pass.last=tod
 const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 const SVDEF=JSON.stringify(SV);
-try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
+try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);else SV.born=Date.now();}catch(_){}
 function save(){if(FB.wiped)return;SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12151125',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12151139',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -206,14 +206,17 @@ async function fbInit(){if(!IS_WEB)return;FB.st='loading';try{const b='https://w
 function fbLogin(){if(!FB.auth){LB.toast={s:'서버 연결 중이에요. 잠시 뒤 다시 눌러 주세요',t:2};return;}const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
  FB.auth.signInWithPopup(pv).catch(e=>{if(/popup|operation-not-supported/i.test(e.code||''))FB.auth.signInWithRedirect(pv);else{FB.msg='로그인 실패: '+(e.code||'오류');}});}
 function fbLogout(){if(FB.auth)FB.auth.signOut();}
-const saveDoc=()=>FB.fs.collection('data').doc('users').collection(FB.user.uid).doc('nyangmeong');
+// 냥멍 저장은 nm_saves/{uid} (대기업총무팀의 data/users 와 완전히 분리). 예전 위치(data/users/{uid}/nyangmeong)는 처음 로그인할 때 한 번 옮기고 지운다
+const saveDoc=()=>FB.fs.collection('nm_saves').doc(FB.user.uid),oldSaveDoc=()=>FB.fs.collection('data').doc('users').collection(FB.user.uid).doc('nyangmeong');
 function cloudSoon(){if(FB.st!=='ok'||FB.busy||FB.deleting)return;clearTimeout(FB.t);FB.t=setTimeout(cloudPush,2500);}
-function cloudPush(){if(FB.st!=='ok'||FB.busy||FB.deleting)return;clearTimeout(FB.t);const j=JSON.stringify(SV);saveDoc().set({j,at:SV.sAt||Date.now(),v:VER}).then(()=>{FB.last=Date.now();}).catch(()=>{FB.msg='서버 저장 실패 (잠시 뒤 다시 시도)';});}
+function cloudPush(){if(FB.st!=='ok'||FB.busy||FB.deleting)return;clearTimeout(FB.t);const j=JSON.stringify(SV),at=SV.sAt||Date.now();saveDoc().set({j,at,v:VER,born:SV.born||0}).then(()=>{FB.last=Date.now();SV.cAt=at;try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}if(FB.mig){FB.mig=false;oldSaveDoc().delete().catch(()=>{});}}).catch(()=>{FB.msg='서버 저장 실패 (잠시 뒤 다시 시도)';});}
 function cloudLoad(){FB.busy=true;const uid=FB.user.uid;
- Promise.all([saveDoc().get(),FB.fs.collection('nm_deleted').doc(uid).get().then(t=>t.exists?t.data():null).catch(()=>null)]).then(([d,tb])=>{FB.busy=false;const x=d.exists?d.data():null;
-  const foreign=!!(SV.own&&SV.own!==uid),stale=!!(tb&&tb.delAt&&(SV.sAt||0)<=tb.delAt);
-  if(x&&x.j&&(foreign||(x.at||0)>(SV.sAt||0))){try{const s=JSON.parse(x.j);SV=Object.assign(JSON.parse(SVDEF),s);SV.own=uid;relMigrate();localStorage.setItem(SKEY,JSON.stringify(SV));LB.toast={s:'서버에 저장된 기록을 불러왔어요',t:2.2};}catch(_){}}
-  else if(!x&&(foreign||stale)){const nm=foreign?null:SV.name;SV=JSON.parse(SVDEF);SV.own=uid;SV.tut=true;if(nm)SV.name=nm;try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}LB.toast={s:'이 기기에 남은 다른(또는 삭제된) 계정 기록은 쓰지 않고 새로 시작해요',t:3};cloudPush();}
+ Promise.all([saveDoc().get(),oldSaveDoc().get().catch(()=>null),FB.fs.collection('nm_deleted').doc(uid).get().then(t=>t.exists?t.data():null).catch(()=>null)]).then(([d,od,tb])=>{FB.busy=false;const mig=!d.exists&&!!(od&&od.exists);FB.mig=mig;const x=d.exists?d.data():mig?od.data():null;
+  const foreign=!!(SV.own&&SV.own!==uid),stale=!!(tb&&tb.delAt&&(SV.own===uid||(SV.cAt||0)<=tb.delAt));
+  // 서버 기록을 우선하는 경우: ①이 기기 기록이 아직 이 계정과 연결된 적이 없음(새 기기·처음 로그인) ②이 기기가 마지막으로 맞춘 뒤 다른 기기가 서버 기록을 바꿈(cAt)
+  // → 새 기기의 빈 기록이나, 오랜만에 켠 옛 기기의 기록이 다른 기기에서 한 진행도를 덮어쓰지 않게
+  if(x&&x.j&&(foreign||SV.own!==uid||(x.at||0)>(SV.cAt||0))){try{const s=JSON.parse(x.j);SV=Object.assign(JSON.parse(SVDEF),s);SV.own=uid;SV.cAt=x.at||0;relMigrate();localStorage.setItem(SKEY,JSON.stringify(SV));LB.toast={s:'서버에 저장된 기록을 불러왔어요',t:2.2};}catch(_){}if(mig)cloudPush();}
+  else if(!x&&(foreign||stale)){const nm=foreign?null:SV.name;SV=JSON.parse(SVDEF);SV.own=uid;SV.born=Date.now();SV.tut=true;if(nm)SV.name=nm;try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}LB.toast={s:'이 기기에 남은 다른(또는 삭제된) 계정 기록은 쓰지 않고 새로 시작해요',t:3};cloudPush();}
   else{SV.own=uid;cloudPush();}
   FB.last=Date.now();}).catch(()=>{FB.busy=false;FB.msg='서버 기록을 불러오지 못했어요';});}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudPush();});
