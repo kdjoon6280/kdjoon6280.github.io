@@ -1,5 +1,5 @@
 // 냥멍 히어로즈 서비스 워커: 먼저 서버에서 새 파일을 받고, 안 되면 저장본으로 실행 → 업데이트가 바로 반영된다
-const C='nyangmeong-12151040';
+const C='nyangmeong-12151057';
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('nyangmeong-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});

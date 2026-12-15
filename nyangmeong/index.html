@@ -190,7 +190,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12151040',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12151057',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -2472,7 +2472,7 @@ function cdUpDraw(){const U=G.cd.up;ctx.fillStyle='rgba(42,31,61,.7)';ctx.fillRe
 function cdLive(k){const L=G.cd.up[k];for(const f of G.F){if(f.team!==0||!f.alive)continue;if(k==='atk')f.ad*=(1+.1*L)/(1+.1*(L-1));if(k==='as')f.as*=(1+.08*L)/(1+.08*(L-1));if(k==='rg'&&L<=4)f.rg+=.5;if(k==='cr')f.crit+=.05;if(k==='cd')f.cdm=(f.cdm||0)+.15;if(k==='cool')f.mpg=(f.mpg||1)+.1;if(k==='dodge')f.dodge+=.03;if(k==='ls')f.ls+=.04;}}
 /* ---------- resource dungeons ---------- */
 const DUNS=[
- {k:'p',n:'별사탕 던전',d:'같은 모양 3개 이상 덩어리를 터치해 터뜨려요',cur:'candy',col:'#ff5fa8'},
+ {k:'p',n:'별사탕 던전',d:'같은 영웅 3명 이상 덩어리를 터치해 터뜨려요',cur:'candy',col:'#ff5fa8'},
  {k:'r',n:'유물 던전',d:'영웅을 합쳐(머지) 손님 주문을 채워요',cur:'keys',col:'#ffb020'},
  {k:'k',n:'통조림 던전',d:'영웅 퍼즐! 3개 이상 맞춰 터뜨려요',cur:'cans',col:'#ff7a59'}];
 const DUN_TRIES=3;
@@ -2519,18 +2519,13 @@ function raceModal(){const dd=dunDay(),left=DUN_TRIES-dd.c,pr=!tdone('c');panel(
  btn(80,646,W-160,50,'무한레이스 주간 랭킹',null,'#3d8bff',true,()=>{LB.modal={t:'rank',b:'race'};loadRanks();},17);
  T('최고 스테이지로 순위 (여러 판 합산 아님)',W/2,720,12,'#7d7393','center',false);if(LB.ad)adDraw();}
 /* ---------- 별사탕 던전 : 터치 퍼즐 ---------- */
-const PPC=8,PPR=9,PPS=60,PPX=(W-PPC*PPS)/2,PPY=196,PPCOL=['#ff5d6c','#ffcf33','#35c46a','#3d8bff','#b25cff'];let PP=null;const PPIMG={};
-function ppTile(t){if(PPIMG[t])return PPIMG[t];const c=document.createElement('canvas'),z=Math.max(1,DS);c.width=c.height=Math.ceil(64*z);const o=ctx;ctx=c.getContext('2d');ctx.setTransform(z,0,0,z,0,0);
- ctx.translate(32,33);ctx.lineJoin='round';const col=PPCOL[t];ctx.beginPath();
- if(t===0){ctx.arc(0,0,22,0,6.283);}
- else if(t===1){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?11:25;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();}
- else if(t===2){ctx.moveTo(0,20);ctx.bezierCurveTo(-30,0,-20,-24,0,-10);ctx.bezierCurveTo(20,-24,30,0,0,20);ctx.closePath();}
- else if(t===3){ctx.moveTo(0,-24);ctx.lineTo(22,0);ctx.lineTo(0,24);ctx.lineTo(-22,0);ctx.closePath();}
- else{rr(-20,-20,40,40,9);}
- const g=ctx.createLinearGradient(0,-24,0,24);g.addColorStop(0,'#fff');g.addColorStop(.25,col);g.addColorStop(1,col);ctx.fillStyle=g;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=OUT;ctx.stroke();
- ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(-7,-9,6,3.5,-.6,0,6.283);ctx.fill();circ(-12,-3,2);ctx.fill();
- ctx.fillStyle=OUT;circ(-6,3,2.2);ctx.fill();circ(6,3,2.2);ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle=OUT;ctx.beginPath();ctx.arc(0,6,3,.2,Math.PI-.2);ctx.stroke();
- ctx=o;PPIMG[t]=c;return c;}
+const PPC=8,PPR=9,PPS=60,PPX=(W-PPC*PPS)/2,PPY=196,PPCOL=['#ffc531','#4fcf6a','#ff6a3d','#3d8bff','#a65cff'];let PP=null;const PPIMG={};
+const PPH=[['lionk','guardian'],['titan','guardian'],['phoenix','mage'],['rhinof','warrior'],['rex','warrior']];
+function ppTile(t){if(PPIMG[t])return PPIMG[t];const c=document.createElement('canvas'),z=Math.max(1,DS);c.width=c.height=Math.ceil(64*z);const o=ctx,svT=TIME;ctx=c.getContext('2d');ctx.setTransform(z,0,0,z,0,0);TIME=0.4;
+ try{const col=PPCOL[t];rr(3,3,58,58,15);const g=ctx.createLinearGradient(0,3,0,61);g.addColorStop(0,'#fff');g.addColorStop(.35,col);g.addColorStop(1,col);ctx.fillStyle=g;ctx.fill();
+  ctx.save();rr(3,3,58,58,15);ctx.clip();const [sp,cl]=PPH[t];critter(32,42,15,sp,cl,{still:true,noSh:true});ctx.restore();
+  rr(3,3,58,58,15);ctx.lineWidth=4;ctx.strokeStyle=OUT;ctx.stroke();rr(8,7,48,12,6);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fill();}
+ finally{ctx=o;TIME=svT;}PPIMG[t]=c;return c;}
 function ppNew(t){return {t:t==null?ri(0,4):t,oy:0,vy:0,sc:1};}
 function ppStart(){PP={tg:tdone('p')?null:{s:0},g:[],t:45,score:0,pops:0,best:0,pt:[],fl:[],shake:0,over:null,state:'play',intro:1.3,shuf:0};
  for(let y=0;y<PPR;y++){PP.g[y]=[];for(let x=0;x<PPC;x++){const c=ppNew();c.oy=-(PPR+1)*PPS;PP.g[y][x]=c;}}if(!ppAny())ppShuffle();SCR='pp';sfx('go');}
@@ -2554,7 +2549,7 @@ function ppDraw(dt){const M=PP;if(M.intro>0)M.intro-=dt;
  panel(10,10,W-20,72,20,'#fff8ea',4);T('별사탕 던전',30,34,20,'#ff5fa8','left');T('점수 '+M.score.toLocaleString(),30,62,18,'#3a2a5c','left',false);
  rr(230,26,200,22,11);ctx.fillStyle=OUT;ctx.fill();rr(232,28,196*Math.min(1,M.t/45),18,9);ctx.fillStyle=M.t>12?'#35c46a':M.t>6?'#ffb020':'#ff4d4d';ctx.fill();T('⏱ '+Math.ceil(M.t)+'초',330,38,13,'#fff');
  T('내 최고 '+((SV.dpb||{}).p||0).toLocaleString(),330,64,12,'#5a5072','center',false);btn(W-82,22,60,44,'나가기',null,'#9a8fb8',M.state==='play',()=>{M.t=0;M.tg=null;},12);
- T('같은 모양 3개 이상 붙은 덩어리를 터치! 클수록 점수 UP',W/2,112,14,'#3a2a5c','center',false);T('터진 수 '+M.pops+' · 최대 덩어리 '+M.best+'개',W/2,138,12,'#5a5072','center',false);
+ T('같은 영웅 3명 이상 붙은 덩어리를 터치! 클수록 점수 UP',W/2,112,14,'#3a2a5c','center',false);T('터진 수 '+M.pops+' · 최대 덩어리 '+M.best+'개',W/2,138,12,'#5a5072','center',false);
  const sx=(rnd()-.5)*M.shake,sy=(rnd()-.5)*M.shake;M.shake=Math.max(0,M.shake-dt*30);ctx.save();ctx.translate(sx,sy);
  panel(PPX-10,PPY-10,PPC*PPS+20,PPR*PPS+20,18,'#fff0fa',4);ctx.save();rr(PPX-4,PPY-4,PPC*PPS+8,PPR*PPS+8,14);ctx.clip();
  const hov=P.down&&!ppMoving()?ppCell(P.x,P.y):null,hg=hov?ppGroup(hov[0],hov[1]):null,hs=new Set(hg&&hg.length>=3?hg.map(([a,b])=>a+','+b):[]);
@@ -2570,7 +2565,7 @@ function ppDraw(dt){const M=PP;if(M.intro>0)M.intro-=dt;
  if(M.over){OVL=true;dunResultDraw(M.over,()=>{PP=null;SCR='lobby';LB.modal={t:'dun'};});OVL=false;}}
 function ppBig(){let b=null;for(let y=0;y<PPR;y++)for(let x=0;x<PPC;x++){const L=ppGroup(x,y);if(!b||L.length>b.length)b=L;}return b;}
 const GT_PP=[
- {intro:1,t:'별사탕 던전 (터치 퍼즐)',d:['같은 모양이 상하좌우로 3개 이상 붙은 덩어리를','한 번 터치하면 연결된 것이 전부 터져요!','큰 덩어리일수록 점수가 훨씬 커져요.'],next:'해 볼게요',py:560},
+ {intro:1,t:'별사탕 던전 (터치 퍼즐)',d:['같은 영웅이 상하좌우로 3명 이상 붙은 덩어리를','한 번 터치하면 연결된 영웅이 전부 터져요!','색깔별로 다른 2차 융합 영웅 5종 · 큰 덩어리일수록 점수 UP!'],next:'해 볼게요',py:560},
  {t:'1. 덩어리 터치',d:['손가락이 가리키는 덩어리를 터치해 보세요.','(대각선은 연결이 아니에요 · 2개 이하는 안 터져요)'],py:760,dim:.2,noArrow:1,snap:()=>({s:PP.score}),ok:t=>PP.score>t.s,hl:()=>{if(ppMoving())return null;const L=ppBig();if(!L)return null;const xs=L.map(q=>q[0]),ys=L.map(q=>q[1]);return [PPX+Math.min(...xs)*PPS,PPY+Math.min(...ys)*PPS,(Math.max(...xs)-Math.min(...xs)+1)*PPS,(Math.max(...ys)-Math.min(...ys)+1)*PPS];}},
  {t:'2. 45초 도전!',d:['제한 시간 45초 동안 최대한 많이 터뜨려요.','작은 덩어리를 먼저 터뜨려 큰 덩어리를 만드는 게 요령!','끝나면 점수만큼 별사탕을 받아요 (순위 없음).'],next:'시작!',py:360,onNext:()=>{PP.t=45;PP.score=0;PP.pops=0;PP.best=0;PP.intro=1;}}];
 function dunAdDone(k){const dd=dunDay();dd[k]=Math.max(0,dd[k]-3);dd['a'+k]=1;if(k==='c')dd.ac=1;save();sfx('star3');LB.toast={s:'오늘 도전 횟수 +3회!',t:1.8};}
