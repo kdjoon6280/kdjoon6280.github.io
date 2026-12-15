@@ -190,7 +190,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12151057',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12151103',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -2479,7 +2479,7 @@ const DUN_TRIES=3;
 function dunDay(){if(!SV.dun||SV.dun.day!==today())SV.dun={day:today(),c:0,r:0,k:0,p:0};for(const k of ['c','r','k','p'])if(SV.dun[k]==null)SV.dun[k]=0;return SV.dun;}
 function dunWk(){const k=weekKey();if(!SV.dwk||SV.dwk.key!==k)SV.dwk={key:k,c:0,r:0,k:0,cs:0,rs:0,ks:0};return SV.dwk;}
 const DPTS={c:s=>Math.round(s*45),r:s=>Math.round(s/3),k:s=>Math.round(s/12)};
-const PPREW=s=>{const B=[[5000,115],[3600,90],[2500,70],[1600,50],[900,35],[400,20],[0,10]];if(s>5000)return 115+Math.floor((s-5000)/1500)*15;for(const [a,v] of B)if(s>=a)return v;return 10;};
+const PPREW=s=>{if(s>=13000)return Math.min(180,140+Math.floor((s-13000)/3000)*10);const B=[[9000,115],[6000,90],[4000,70],[2500,50],[1500,35],[600,20],[0,10]];for(const [a,v] of B)if(s>=a)return v;return 10;};
 const DREW={p:PPREW,c:s=>Math.round(10+s*8+Math.floor(s/5)*20),r:s=>Math.max(1,Math.round(1+s/500)),k:s=>Math.max(2,Math.round(2+s/700))};
 function dunUnit(k){return k==='c'?'스테이지':'점';}
 let DUNPR=false;
@@ -2526,8 +2526,9 @@ function ppTile(t){if(PPIMG[t])return PPIMG[t];const c=document.createElement('c
   ctx.save();rr(3,3,58,58,15);ctx.clip();const [sp,cl]=PPH[t];critter(32,42,15,sp,cl,{still:true,noSh:true});ctx.restore();
   rr(3,3,58,58,15);ctx.lineWidth=4;ctx.strokeStyle=OUT;ctx.stroke();rr(8,7,48,12,6);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fill();}
  finally{ctx=o;TIME=svT;}PPIMG[t]=c;return c;}
-function ppNew(t){return {t:t==null?ri(0,4):t,oy:0,vy:0,sc:1};}
-function ppStart(){PP={tg:tdone('p')?null:{s:0},g:[],t:45,score:0,pops:0,best:0,pt:[],fl:[],shake:0,over:null,state:'play',intro:1.3,shuf:0};
+function ppPick(){const M=PP;if(M&&M.fever>0&&rnd()<.55)return M.fevT;if(M&&M.combo>=3&&M.lastT!=null&&rnd()<Math.min(.6,.2+M.combo*.05))return M.lastT;return ri(0,4);}
+function ppNew(t){return {t:t==null?ppPick():t,oy:0,vy:0,sc:1};}
+function ppStart(){PP={tg:tdone('p')?null:{s:0},g:[],t:45,score:0,pops:0,best:0,combo:0,maxC:0,ct:0,fever:0,fevT:0,lastT:null,fx2:0,pt:[],fl:[],shake:0,over:null,state:'play',intro:1.3,shuf:0};
  for(let y=0;y<PPR;y++){PP.g[y]=[];for(let x=0;x<PPC;x++){const c=ppNew();c.oy=-(PPR+1)*PPS;PP.g[y][x]=c;}}if(!ppAny())ppShuffle();SCR='pp';sfx('go');}
 function ppGroup(x,y){const t=PP.g[y][x].t,seen=new Set([x+','+y]),st=[[x,y]],L=[];while(st.length){const [a,b]=st.pop();L.push([a,b]);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=a+dx,ny=b+dy,k=nx+','+ny;if(nx<0||ny<0||nx>=PPC||ny>=PPR||seen.has(k))continue;if(PP.g[ny][nx].t===t){seen.add(k);st.push([nx,ny]);}}}return L;}
 function ppAny(){for(let y=0;y<PPR;y++)for(let x=0;x<PPC;x++)if(ppGroup(x,y).length>=3)return true;return false;}
@@ -2536,20 +2537,29 @@ const ppMoving=()=>PP.g.some(r=>r.some(c=>c.oy<0));
 const ppP=(x,y)=>[PPX+(x+.5)*PPS,PPY+(y+.5)*PPS];
 function ppCell(x,y){const cx=Math.floor((x-PPX)/PPS),cy=Math.floor((y-PPY)/PPS);return cx>=0&&cx<PPC&&cy>=0&&cy<PPR?[cx,cy]:null;}
 function ppTap(x,y){if(PP.state!=='play'||ppMoving()||PP.intro>0)return;const c=ppCell(x,y);if(!c)return;const L=ppGroup(c[0],c[1]);
- if(L.length<3){PP.g[c[1]][c[0]].sc=.8;sfx('click');return;}const n=L.length,pts=n*10+(n-3)*(n-3)*6;PP.score+=pts;PP.pops++;PP.best=Math.max(PP.best,n);
+ if(L.length<3){PP.g[c[1]][c[0]].sc=.8;sfx('click');return;}const n=L.length,tt=PP.g[c[1]][c[0]].t;
+ PP.combo=PP.ct>0?PP.combo+1:1;PP.ct=PP.fever>0?3:2.2;PP.maxC=Math.max(PP.maxC,PP.combo);PP.lastT=tt;
+ const mul=(1+Math.min(.5,(PP.combo-1)*.05))*(PP.fever>0?2:1),pts=Math.round((n*10+Math.min(n-3,10)*15)*mul);PP.score+=pts;PP.pops++;PP.best=Math.max(PP.best,n);
+ if(PP.combo>=2)PP.fl.push({x:W/2,y:PPY-26,s:PP.combo+' 콤보!'+(mul>1?' x'+mul.toFixed(1):''),c:PP.fever>0?'#fff36b':'#ff5fa8',sz:Math.min(40,20+PP.combo*2),t:0});
+ if(PP.fever<=0&&PP.combo>=8){PP.fever=6;PP.fevT=tt;PP.fx2=1;sfx('star3');PP.shake=16;for(let y=0;y<PPR;y++)for(let x=0;x<PPC;x++){const q=PP.g[y][x];if(q&&rnd()<.3){q.t=tt;q.sc=1.4;}}}
  let sx=0,sy=0;const col=PPCOL[PP.g[c[1]][c[0]].t];for(const [a,b] of L){const [px,py]=ppP(a,b);sx+=px;sy+=py;for(let i=0;i<(n>=7?6:4);i++){const an=rnd()*6.28,v=120+rnd()*220;PP.pt.push({x:px,y:py,vx:Math.cos(an)*v,vy:Math.sin(an)*v-120,t:0,life:.5+rnd()*.4,c:i%2?col:'#fff',sz:3+rnd()*4,sh:rnd()<.5?'s':'c'});}PP.g[b][a]=null;}
- PP.fl.push({x:sx/n,y:sy/n,s:'+'+pts+(n>=7?' 대박!':''),c:n>=7?'#ffd23f':'#fff',sz:n>=10?32:n>=7?26:20,t:0});PP.shake=Math.min(12,2+n);sfx(n>=7?'star3':'merge');
+ PP.fl.push({x:sx/n,y:sy/n,s:'+'+pts+(n>=10?' 초대박!':n>=7?' 대박!':''),c:n>=7?'#ffd23f':'#fff',sz:n>=10?32:n>=7?26:20,t:0});PP.shake=Math.min(12,2+n);sfx(n>=7?'star3':'merge');
  for(let x2=0;x2<PPC;x2++){const keep=[];for(let y2=PPR-1;y2>=0;y2--)if(PP.g[y2][x2])keep.push([y2,PP.g[y2][x2]]);let k=0;for(const [oy2,cc] of keep){const ny=PPR-1-k;cc.oy+=(oy2-ny)*PPS;PP.g[ny][x2]=cc;k++;}const m=PPR-k;for(let ny=m-1;ny>=0;ny--){const cc=ppNew();cc.oy=-m*PPS-20;PP.g[ny][x2]=cc;}}}
 function ppDraw(dt){const M=PP;if(M.intro>0)M.intro-=dt;
+ if(M.state==='play'&&M.intro<=0){if(M.ct>0){M.ct-=dt;if(M.ct<=0&&M.fever<=0)M.combo=0;}if(M.fever>0){M.fever-=dt;if(M.fever<=0){M.fever=0;M.combo=0;M.ct=0;}}}
  if(M.state==='play'&&!M.tg&&M.intro<=0){M.t-=dt;if(M.t<=0){M.t=0;M.state='end';const r=dunFinish('p',M.score);M.over=Object.assign(r,{k:'p',title:'별사탕 던전 종료',unit:'점'});sfx('win');}}
  for(let y=0;y<PPR;y++)for(let x=0;x<PPC;x++){const c=M.g[y][x];if(!c)continue;if(c.oy<0){c.vy+=2400*dt;c.oy=Math.min(0,c.oy+c.vy*dt);if(c.oy===0){c.vy=0;c.sc=1.12;}}c.sc+=(1-c.sc)*Math.min(1,dt*10);}
  if(M.state==='play'&&!ppMoving()&&!ppAny())ppShuffle();
- const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#ffc2e2');bg.addColorStop(1,'#b28bff');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ const bg=ctx.createLinearGradient(0,0,0,H);if(M.fever>0){const h=(TIME*120)%360;bg.addColorStop(0,'hsl('+h+',90%,72%)');bg.addColorStop(1,'hsl('+((h+120)%360)+',90%,62%)');}else{bg.addColorStop(0,'#ffc2e2');bg.addColorStop(1,'#b28bff');}ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  for(let i=0;i<12;i++){ctx.globalAlpha=.14;candy((i*83+TIME*12)%W,80+(i*131)%800,12);}ctx.globalAlpha=1;
  panel(10,10,W-20,72,20,'#fff8ea',4);T('별사탕 던전',30,34,20,'#ff5fa8','left');T('점수 '+M.score.toLocaleString(),30,62,18,'#3a2a5c','left',false);
  rr(230,26,200,22,11);ctx.fillStyle=OUT;ctx.fill();rr(232,28,196*Math.min(1,M.t/45),18,9);ctx.fillStyle=M.t>12?'#35c46a':M.t>6?'#ffb020':'#ff4d4d';ctx.fill();T('⏱ '+Math.ceil(M.t)+'초',330,38,13,'#fff');
  T('내 최고 '+((SV.dpb||{}).p||0).toLocaleString(),330,64,12,'#5a5072','center',false);btn(W-82,22,60,44,'나가기',null,'#9a8fb8',M.state==='play',()=>{M.t=0;M.tg=null;},12);
- T('같은 영웅 3명 이상 붙은 덩어리를 터치! 클수록 점수 UP',W/2,112,14,'#3a2a5c','center',false);T('터진 수 '+M.pops+' · 최대 덩어리 '+M.best+'개',W/2,138,12,'#5a5072','center',false);
+ if(M.fever>0){ctx.save();ctx.translate(W/2,118);ctx.scale(1+.06*Math.sin(TIME*12),1+.06*Math.sin(TIME*12));T('🔥 FEVER! 점수 x2 🔥',0,0,30,'#fff36b');ctx.restore();rr(70,138,W-140,14,7);ctx.fillStyle=OUT;ctx.fill();rr(72,140,(W-144)*M.fever/6,10,5);ctx.fillStyle='#fff36b';ctx.fill();}
+ else{T('같은 영웅 3명 이상 붙은 덩어리를 터치! 연속으로 터뜨리면 콤보',W/2,108,13,'#3a2a5c','center',false);
+  const fg=Math.min(1,M.combo/8);T('피버',62,140,13,'#ff5fa8','center');rr(84,132,W-214,16,8);ctx.fillStyle=OUT;ctx.fill();if(fg>0){rr(86,134,(W-218)*fg,12,6);const gg=ctx.createLinearGradient(86,0,W-86,0);gg.addColorStop(0,'#ffcf33');gg.addColorStop(1,'#ff5fa8');ctx.fillStyle=gg;ctx.fill();}
+  T(M.combo>0?M.combo+'콤보 · '+Math.max(0,8-M.combo)+'번 더면 피버!':'2초 안에 연속으로 터뜨려 콤보!',84+(W-214)/2,141,11,'#fff','center',false);
+  if(M.ct>0&&M.combo>0){rr(84,152,(W-214)*M.ct/2.2,4,2);ctx.fillStyle='#fff';ctx.fill();}T('최대 '+M.maxC+'콤보',W-64,140,12,'#3a2a5c','center',false);}
  const sx=(rnd()-.5)*M.shake,sy=(rnd()-.5)*M.shake;M.shake=Math.max(0,M.shake-dt*30);ctx.save();ctx.translate(sx,sy);
  panel(PPX-10,PPY-10,PPC*PPS+20,PPR*PPS+20,18,'#fff0fa',4);ctx.save();rr(PPX-4,PPY-4,PPC*PPS+8,PPR*PPS+8,14);ctx.clip();
  const hov=P.down&&!ppMoving()?ppCell(P.x,P.y):null,hg=hov?ppGroup(hov[0],hov[1]):null,hs=new Set(hg&&hg.length>=3?hg.map(([a,b])=>a+','+b):[]);
@@ -2560,6 +2570,7 @@ function ppDraw(dt){const M=PP;if(M.intro>0)M.intro-=dt;
  for(const f of M.fl){f.t+=dt;const sc=f.t<.15?1.7-f.t*4.6:1;ctx.globalAlpha=clamp(1.5-f.t*1.5,0,1);ctx.save();ctx.translate(f.x,f.y-f.t*50);ctx.scale(sc,sc);T(f.s,0,0,f.sz,f.c);ctx.restore();ctx.globalAlpha=1;}M.fl=M.fl.filter(f=>f.t<1);
  if(M.shuf>0){M.shuf-=dt;T('더 터뜨릴 덩어리가 없어서 섞었어요!',W/2,PPY+PPR*PPS+40,15,'#fff');}
  else T('2개 이하는 터지지 않아요 · 상하좌우로 붙은 것만 연결',W/2,PPY+PPR*PPS+40,13,'#fff','center',false);
+ if(M.fx2>0){M.fx2-=dt;ctx.save();ctx.globalAlpha=Math.max(0,M.fx2);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.restore();ctx.save();ctx.translate(W/2,H/2);const k=1.6-Math.max(0,M.fx2)*.6;ctx.scale(k,k);ctx.globalAlpha=Math.min(1,M.fx2*2);T('FEVER TIME!',0,0,44,'#ff5fa8');ctx.restore();}
  if(M.intro>0){ctx.fillStyle='rgba(20,12,40,.45)';ctx.fillRect(0,0,W,H);T('별사탕 던전 시작!',W/2,H/2,40,'#ffd23f');}
  if(M.tg&&M.intro<=0)gtDraw(M.tg,GT_PP,()=>{M.tg=null;});
  if(M.over){OVL=true;dunResultDraw(M.over,()=>{PP=null;SCR='lobby';LB.modal={t:'dun'};});OVL=false;}}
@@ -2567,7 +2578,7 @@ function ppBig(){let b=null;for(let y=0;y<PPR;y++)for(let x=0;x<PPC;x++){const L
 const GT_PP=[
  {intro:1,t:'별사탕 던전 (터치 퍼즐)',d:['같은 영웅이 상하좌우로 3명 이상 붙은 덩어리를','한 번 터치하면 연결된 영웅이 전부 터져요!','색깔별로 다른 2차 융합 영웅 5종 · 큰 덩어리일수록 점수 UP!'],next:'해 볼게요',py:560},
  {t:'1. 덩어리 터치',d:['손가락이 가리키는 덩어리를 터치해 보세요.','(대각선은 연결이 아니에요 · 2개 이하는 안 터져요)'],py:760,dim:.2,noArrow:1,snap:()=>({s:PP.score}),ok:t=>PP.score>t.s,hl:()=>{if(ppMoving())return null;const L=ppBig();if(!L)return null;const xs=L.map(q=>q[0]),ys=L.map(q=>q[1]);return [PPX+Math.min(...xs)*PPS,PPY+Math.min(...ys)*PPS,(Math.max(...xs)-Math.min(...xs)+1)*PPS,(Math.max(...ys)-Math.min(...ys)+1)*PPS];}},
- {t:'2. 45초 도전!',d:['제한 시간 45초 동안 최대한 많이 터뜨려요.','작은 덩어리를 먼저 터뜨려 큰 덩어리를 만드는 게 요령!','끝나면 점수만큼 별사탕을 받아요 (순위 없음).'],next:'시작!',py:360,onNext:()=>{PP.t=45;PP.score=0;PP.pops=0;PP.best=0;PP.intro=1;}}];
+ {t:'2. 45초 도전!',d:['2초 안에 연속으로 터뜨리면 콤보! 콤보가 쌓일수록 점수 배수 UP','방금 터뜨린 영웅이 더 자주 떨어져요 · 8콤보면 피버(6초 점수 x2)!','45초 동안 최대한 많이! 끝나면 점수만큼 별사탕 (순위 없음).'],next:'시작!',py:360,onNext:()=>{PP.t=45;PP.score=0;PP.pops=0;PP.best=0;PP.combo=0;PP.maxC=0;PP.ct=0;PP.fever=0;PP.intro=1;}}];
 function dunAdDone(k){const dd=dunDay();dd[k]=Math.max(0,dd[k]-3);dd['a'+k]=1;if(k==='c')dd.ac=1;save();sfx('star3');LB.toast={s:'오늘 도전 횟수 +3회!',t:1.8};}
 function adDraw(){const A=LB.ad,t=TIME-A.t0,need=5,left=Math.max(0,Math.ceil(need-t));ctx.fillStyle='rgba(20,12,40,.92)';ctx.fillRect(0,0,W,H);hit(0,0,W,H,()=>{});
  panel(40,220,W-80,500,26,'#fff8ea',5);pill(60,236,120,24,'#3a2a5c','광고 · 테스트',12,'#ffe066');
