@@ -190,7 +190,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12151103',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12151107',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -2515,7 +2515,7 @@ function raceModal(){const dd=dunDay(),left=DUN_TRIES-dd.c,pr=!tdone('c');panel(
  T('보상: 별사탕 (높이 갈수록 많이) · 주간 무한레이스 랭킹 (랭크 LP와 별개)',W/2,494,12,'#5a5072','center',false);
  for(let j=0;j<DUN_TRIES;j++){circ(W/2-30+j*30,526,10);ctx.lineWidth=2;ctx.strokeStyle=OUT;fs(j<left?'#ffd23f':'#d9d2e6');}T('오늘 '+left+'/'+DUN_TRIES,W/2,552,12,'#3a2a5c','center',false);
  if(!pr&&left<=0&&!dd.ac)btn(80,572,W-160,60,SV.noAds?'바로 +3회':'▶ 광고 보고 +3회',SV.noAds?'광고 제거 혜택':'하루 1번',SV.noAds?'#35c46a':'#ff5d6c',true,()=>{if(SV.noAds)dunAdDone('c');else LB.ad={k:'c',t0:TIME};},18);
- else btn(80,572,W-160,60,pr?'연습 시작 (튜토리얼)':left>0?'출발!':'내일 다시',null,pr||left>0?'#ff5fa8':'#bdb6cf',pr||left>0,()=>dunStart('c'),24);
+ else btn(80,572,W-160,60,pr?'연습 시작 (튜토리얼)':left>0?'출발!':'내일 다시',left<=0&&!pr?'오늘 횟수·광고 보너스 모두 사용':null,pr||left>0?'#ff5fa8':'#bdb6cf',pr||left>0,()=>dunStart('c'),24);
  btn(80,646,W-160,50,'무한레이스 주간 랭킹',null,'#3d8bff',true,()=>{LB.modal={t:'rank',b:'race'};loadRanks();},17);
  T('최고 스테이지로 순위 (여러 판 합산 아님)',W/2,720,12,'#7d7393','center',false);if(LB.ad)adDraw();}
 /* ---------- 별사탕 던전 : 터치 퍼즐 ---------- */
@@ -2595,7 +2595,7 @@ function raceStart(){const dd=dunDay();if(dd.c>=DUN_TRIES&&tdone('c')){LB.modal=
 function dunResultDraw(R0,onDone){ctx.fillStyle='rgba(20,12,40,.82)';ctx.fillRect(0,0,W,H);panel(40,250,W-80,440,28,'#fff8ea',5);
  T(R0.title,W/2,296,30,'#3a2a5c','center',false);T(R0.score.toLocaleString()+' '+R0.unit,W/2,350,40,'#ff5d6c');if(R0.nb)pill(W/2-60,380,120,24,'#ffd23f','최고 기록 갱신!',13,'#3a2a5c');
  dunCurIcon(R0.cur,W/2-60,436,16);T('+'+R0.rew,W/2-36,437,26,'#3a2a5c','left');
- T(R0.practice?'연습 판 완료! (보상 절반 · 기록·횟수 미반영)':R0.race?'무한레이스 이번 주 최고 '+((SV.wk&&SV.wk.race)||0)+'스테이지 · 무한레이스 랭킹 반영':'내 최고 기록 '+(R0.best||0).toLocaleString()+'점 (순위 없음)',W/2,490,15,'#9b5cff','center',false);T('남은 도전 '+(DUN_TRIES-dunDay()[R0.k])+'/'+DUN_TRIES+' (매일 초기화)',W/2,518,13,'#5a5072','center',false);
+ T(R0.practice?'연습 판 완료! (보상 절반 · 기록·횟수 미반영)':R0.race?'무한레이스 이번 주 최고 '+((SV.wk&&SV.wk.race)||0)+'스테이지 · 무한레이스 랭킹 반영':'내 최고 기록 '+(R0.best||0).toLocaleString()+'점 (순위 없음)',W/2,490,15,'#9b5cff','center',false);{const dd=dunDay(),lf=DUN_TRIES-dd[R0.k];T('남은 도전 '+lf+'/'+DUN_TRIES+(lf<=0&&!R0.practice?(dd['a'+R0.k]?' · 오늘 광고 보너스도 사용 완료':' · ▶ 광고 보고 +3회 가능!'):' (매일 초기화)'),W/2,518,13,lf<=0&&!dd['a'+R0.k]?'#ff5d6c':'#5a5072','center',false);}
  btn(W/2-120,560,240,64,'확인',null,'#35c46a',true,onDone,22);}
 /* ---------- match-3 : 통조림 던전 ---------- */
 const M3C=7,M3R=8,M3S=68,M3X=(W-M3C*M3S)/2,M3Y=196,M3T=['cat','dog','bear','bunny','peng'],M3COL=['#ffb547','#94a3be','#c98a5a','#ff9ccf','#5f7cc8'];
