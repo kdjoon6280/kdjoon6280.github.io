@@ -1,0 +1,118 @@
+[
+ {
+  "name": "준비: alice 서버 저장 생김",
+  "pass": true
+ },
+ {
+  "name": "취소(안내 화면) → 메뉴로, 데이터 그대로",
+  "pass": true
+ },
+ {
+  "name": "취소(구글 재인증 창 닫음) → 데이터 그대로",
+  "pass": true
+ },
+ {
+  "name": "다른 구글 계정으로 재인증 → 거부, 데이터 그대로",
+  "pass": true
+ },
+ {
+  "name": "중간 실패 → 실패 화면 + 재시도 버튼",
+  "pass": true
+ },
+ {
+  "name": "중간 실패: 일부만 지워짐(저장·랭킹 삭제, 덱 남음)",
+  "pass": true
+ },
+ {
+  "name": "중간 실패: 이 기기 기록·로그인은 그대로",
+  "pass": true
+ },
+ {
+  "name": "중간 실패 동안 옛 기기 재업로드 차단",
+  "pass": true
+ },
+ {
+  "name": "재시도 → 완료",
+  "pass": true
+ },
+ {
+  "name": "alice 서버 데이터 전부 삭제(저장·랭킹·덱·듀오·우편함)",
+  "pass": true
+ },
+ {
+  "name": "alice 로그인(Auth) 계정 삭제",
+  "pass": true
+ },
+ {
+  "name": "삭제 표시(nm_deleted)는 UID·시각만",
+  "pass": true
+ },
+ {
+  "name": "이 기기 기록·로그인 정보 삭제",
+  "pass": true
+ },
+ {
+  "name": "bob 데이터 그대로 (저장·랭킹·덱·받은 우편)",
+  "pass": true
+ },
+ {
+  "name": "carol 데이터 그대로",
+  "pass": true
+ },
+ {
+  "name": "삭제 후 옛 기기 업로드 차단(2시간 잠금)",
+  "pass": true
+ },
+ {
+  "name": "재가입 시 새 UID",
+  "pass": true
+ },
+ {
+  "name": "옛 기기에 남은 기록(8888)이 새 계정으로 되살아나지 않음",
+  "pass": true
+ },
+ {
+  "name": "옛 UID 데이터 재생성 없음",
+  "pass": true
+ },
+ {
+  "name": "웹: 취소 → 데이터 그대로",
+  "pass": true
+ },
+ {
+  "name": "웹: 체크 전에는 삭제 버튼 비활성",
+  "pass": true
+ },
+ {
+  "name": "웹: carol 냥멍 기록 삭제",
+  "pass": true
+ },
+ {
+  "name": "웹: 대기업총무팀 기록(saves·data/users/djgs) 보존 + 로그인 계정 유지",
+  "pass": true
+ },
+ {
+  "name": "웹: 완료 문구 표시",
+  "pass": true
+ },
+ {
+  "name": "로그인 유지된 계정(carol): 옛 기기 기록(6666)이 다시 올라오지 않고 새로 시작",
+  "pass": true
+ },
+ {
+  "name": "오래된 로그인 → 서버 거절, bob 데이터 그대로",
+  "pass": true
+ },
+ {
+  "name": "게스트: 계정 삭제 버튼 없음",
+  "pass": true
+ },
+ {
+  "name": "게스트: 이 기기 기록만 초기화(다른 저장 키 유지)",
+  "pass": true
+ },
+ {
+  "name": "오류 없음(게임·웹)",
+  "pass": true
+ }
+]

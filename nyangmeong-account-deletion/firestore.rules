@@ -1,0 +1,90 @@
+rules_version = '2';
+// 대기업총무팀 Firestore 보안 규칙
+// - 로그인한 사람만 읽을 수 있고, 각자 자기 문서만 쓸 수 있다.
+// - 운영자 우편(ops)은 아래 이메일 계정만 쓸 수 있다.
+// - 랭킹·우편·저장 문서는 크기와 값의 범위를 검사한다 (말이 안 되는 값은 서버가 거절).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function me(uid) { return signed() && request.auth.uid == uid; }
+    function admin() { return signed() && request.auth.token.email == "kdjoon6280@gmail.com" && request.auth.token.email_verified == true; }
+    function num(v, mx) { return v is number && v >= 0 && v <= mx; }
+    function rk(r, st) { return r == null || (r.w is string && r.w.size() <= 12 && num(r.s, st * 10 + 10) && num(r.p, 200000) && num(r.pn, 10000) && r.b is number); }
+    function player(d) {
+      return d.name is string && d.name.size() <= 8
+        && num(d.lv, 9999) && num(d.stage, 3000) && num(d.ch, 9)
+        && (!('rk' in d) || rk(d.rk, d.stage))
+        && (!('rk0' in d) || rk(d.rk0, d.stage));
+    }
+
+    match /players/{uid} { allow read: if signed(); allow create, update: if me(uid) && player(request.resource.data); allow delete: if me(uid); }
+    // 우편: 받는 사람마다 우편함. 본인만 읽고 지울 수 있고, 다른 사람은 '보내기(새로 만들기)'만 된다
+    function gift(d) { return (d.k == 'none' && d.n == 0) || (d.k == 'gold' && num(d.n, 1000000000000000)) || (d.k == 'gem' && num(d.n, 5000)) || (d.k == 'key' && num(d.n, 200)); }
+    match /mail/{uid}/in/{mid} {
+      allow read, delete: if me(uid);
+      allow create: if signed() && request.resource.data.from == request.auth.uid && request.resource.data.to == uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 100 && gift(request.resource.data);
+    }
+    match /friends/{uid} { allow read: if signed(); allow write: if me(uid); }
+    match /guilds/{uid}  { allow read: if signed(); allow write: if me(uid); }
+    match /gm/{uid}      { allow read: if signed(); allow write: if me(uid); }
+    match /ops/{doc}     { allow read: if signed(); allow write: if admin(); }
+    // data/users/{uid}/{key}: 게임별 저장. 냥멍 히어로즈(nyangmeong)는 계정 삭제 직후 2시간 동안 옛 기기의 재업로드를 막는다
+    match /data/users/{uid}/{key} { allow read: if me(uid); allow write: if me(uid) && (key != 'nyangmeong' || nmAlive(uid)); }
+    // 거래소: 영웅(3)·전설(4)·신화(5) 장비만, 가격은 최소가~최소가×20. 한 사람만 즉시구매, 입찰은 마감 전·5% 이상 올려야 함
+    function floorP(g) { return g == 3 ? 30 : (g == 4 ? 100 : 300); }
+    function nowMs() { return request.time.toMillis(); }
+    function chg(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function mkNew(d) {
+      return d.s == request.auth.uid && d.sn is string && d.sn.size() <= 8 && d.i is int && d.i >= 0 && d.i <= 5
+        && d.g is int && d.g >= 3 && d.g <= 5 && (d.t == 'buy' || d.t == 'auc')
+        && d.p is int && d.p >= floorP(d.g) && d.p <= floorP(d.g) * 20 && d.p0 == d.p
+        && d.b == null && d.bn == '' && d.cs == false && d.cw == false && d.at is int
+        && d.end is int && d.end > nowMs() && d.end <= nowMs() + 86400000 + 120000;
+    }
+    match /market/{id} {
+      allow read: if signed();
+      allow create: if signed() && mkNew(request.resource.data);
+      allow update: if signed() && (
+        // 즉시구매: 아직 아무도 안 샀고, 마감 전이고, 내 물건이 아닐 때 한 명만
+        (resource.data.t == 'buy' && resource.data.b == null && nowMs() < resource.data.end && resource.data.s != request.auth.uid
+          && request.resource.data.b == request.auth.uid && request.resource.data.bn is string && request.resource.data.bn.size() <= 8
+          && request.resource.data.end <= nowMs() + 60000 && request.resource.data.cw == true && chg(['b', 'bn', 'end', 'cw']))
+        // 입찰: 마감 전, 시작가 이상 또는 지금 최고가보다 5% 이상, 최대가 이하, 마감은 최대 2분만 연장
+        || (resource.data.t == 'auc' && nowMs() < resource.data.end && resource.data.s != request.auth.uid
+          && request.resource.data.b == request.auth.uid && request.resource.data.bn is string && request.resource.data.bn.size() <= 8
+          && request.resource.data.p is int && request.resource.data.p <= floorP(resource.data.g) * 20
+          && (resource.data.b == null ? request.resource.data.p >= resource.data.p0 : request.resource.data.p >= resource.data.p * 1.05)
+          && request.resource.data.end >= resource.data.end && request.resource.data.end <= resource.data.end + 120000
+          && chg(['p', 'b', 'bn', 'end']))
+        // 판매자 정산: 팔렸거나(즉시구매) 경매가 끝났을 때 한 번
+        || (resource.data.s == request.auth.uid && resource.data.b != null && resource.data.cs == false && request.resource.data.cs == true
+          && (resource.data.t == 'buy' || nowMs() >= resource.data.end) && chg(['cs']))
+        // 낙찰자 수령: 경매가 끝난 뒤 한 번
+        || (resource.data.b == request.auth.uid && resource.data.cw == false && request.resource.data.cw == true && nowMs() >= resource.data.end && chg(['cw']))
+      );
+      // 판매자는 아무도 안 샀을 때 내릴 수 있고, 양쪽 다 정산이 끝나면 누구든 지울 수 있다
+      allow delete: if signed() && ((resource.data.s == request.auth.uid && resource.data.b == null)
+        || (resource.data.cs == true && resource.data.cw == true && (resource.data.s == request.auth.uid || resource.data.b == request.auth.uid)));
+    }
+    // 운영자 작업함: 운영자만 넣고, 본인(게임)이 받아서 반영한 뒤 지운다
+    match /adm/{uid}/q/{id} { allow read, delete: if me(uid) || admin(); allow create: if admin(); }
+    // 운영자 작업 기록: 운영자만
+    match /admlog/{id} { allow read, write: if admin(); }
+    match /saves/{uid}   { allow read: if me(uid) || admin(); allow delete: if me(uid); allow create, update: if me(uid) && request.resource.data.j is string && request.resource.data.j.size() < 900000; }
+
+    // ───────── 냥멍 히어로즈 (nm_*) ─────────
+    // nm_deleted/{uid}: 계정 삭제 표시 (서버 함수만 씀). lockUntil 전까지는 그 UID로 냥멍 기록을 쓸 수 없다
+    function nmTomb(uid) { return /databases/$(database)/documents/nm_deleted/$(uid); }
+    function nmAlive(uid) { return !exists(nmTomb(uid)) || get(nmTomb(uid)).data.lockUntil < request.time; }
+    match /nm_deleted/{uid} { allow read: if me(uid); allow write: if false; }
+    match /nm_ranks/{uid} { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }
+    match /nm_decks/{uid} { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }
+    match /nm_duo/{uid}   { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }
+    match /nm_mail/{uid}/in/{mid} {
+      allow read, delete: if me(uid);
+      allow create: if signed() && nmAlive(request.auth.uid) && request.resource.data.from == request.auth.uid && request.resource.data.to == uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 100;
+    }
+  }
+}

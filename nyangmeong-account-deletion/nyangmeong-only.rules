@@ -1,0 +1,18 @@
+// 기존 규칙에 추가/교체할 부분만 (전체는 firestore.rules)
+// 1) data/users 줄을 아래로 교체
+    // data/users/{uid}/{key}: 게임별 저장. 냥멍 히어로즈(nyangmeong)는 계정 삭제 직후 2시간 동안 옛 기기의 재업로드를 막는다
+    match /data/users/{uid}/{key} { allow read: if me(uid); allow write: if me(uid) && (key != 'nyangmeong' || nmAlive(uid)); }
+// 2) 맨 아래 }} 앞에 추가 (콘솔에 이미 있는 nm_ranks·nm_decks·nm_duo·nm_mail 규칙은 아래로 교체)
+    // ───────── 냥멍 히어로즈 (nm_*) ─────────
+    // nm_deleted/{uid}: 계정 삭제 표시 (서버 함수만 씀). lockUntil 전까지는 그 UID로 냥멍 기록을 쓸 수 없다
+    function nmTomb(uid) { return /databases/$(database)/documents/nm_deleted/$(uid); }
+    function nmAlive(uid) { return !exists(nmTomb(uid)) || get(nmTomb(uid)).data.lockUntil < request.time; }
+    match /nm_deleted/{uid} { allow read: if me(uid); allow write: if false; }
+    match /nm_ranks/{uid} { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }
+    match /nm_decks/{uid} { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }
+    match /nm_duo/{uid}   { allow read: if signed(); allow write: if me(uid) && nmAlive(uid); }
+    match /nm_mail/{uid}/in/{mid} {
+      allow read, delete: if me(uid);
+      allow create: if signed() && nmAlive(request.auth.uid) && request.resource.data.from == request.auth.uid && request.resource.data.to == uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 100;
+    }

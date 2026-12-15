@@ -192,25 +192,30 @@ function passTick(){if(!passOn()||SV.pass.last===today())return;SV.pass.last=tod
 /* ---------- save ---------- */
 const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
+const SVDEF=JSON.stringify(SV);
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
-function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12151112',IS_WEB=!(window.claude&&window.claude.use);
+function save(){if(FB.wiped)return;SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
+const VER='12151125',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
-async function fbInit(){if(!IS_WEB)return;FB.st='loading';try{const b='https://www.gstatic.com/firebasejs/10.14.1/firebase-';await ldJs(b+'app-compat.js');await ldJs(b+'auth-compat.js');await ldJs(b+'firestore-compat.js');
+async function fbInit(){if(!IS_WEB)return;FB.st='loading';try{const b='https://www.gstatic.com/firebasejs/10.14.1/firebase-';await ldJs(b+'app-compat.js');await ldJs(b+'auth-compat.js');await ldJs(b+'firestore-compat.js');try{await ldJs(b+'functions-compat.js');}catch(_){}
  if(!firebase.apps.length)firebase.initializeApp(FB_CFG);FB.auth=firebase.auth();FB.fs=firebase.firestore();try{await FB.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(_){}
- try{await FB.auth.getRedirectResult();}catch(_){}
- FB.auth.onAuthStateChanged(u=>{FB.user=u;if(u){UID=u.uid;FB.st='ok';DB={doc:p=>FB.fs.collection('nm_'+p.split('/')[0]).doc(p.split('/')[1]),collection:c=>FB.fs.collection('nm_'+c)};DBS='ok';cloudLoad();}else{FB.st='guest';if(IS_WEB){DB=null;UID=null;DBS='off';}}});}catch(e){FB.st='fail';}}
+ try{const rr0=await FB.auth.getRedirectResult();if(rr0&&rr0.user&&sessionStorage.getItem('nmDelRe')){sessionStorage.removeItem('nmDelRe');FB.reAt=Date.now();FB.delResume=rr0.user.uid;}}catch(_){sessionStorage.removeItem('nmDelRe');}
+ FB.auth.onAuthStateChanged(u=>{FB.user=u;if(u){UID=u.uid;FB.st='ok';if(FB.delResume===u.uid){FB.delResume=null;SCR='lobby';LB.modal={t:'acct',st:'confirm',ck:true,re:FB.reAt};}DB={doc:p=>FB.fs.collection('nm_'+p.split('/')[0]).doc(p.split('/')[1]),collection:c=>FB.fs.collection('nm_'+c)};DBS='ok';cloudLoad();}else{FB.st='guest';if(IS_WEB){DB=null;UID=null;DBS='off';}}});}catch(e){FB.st='fail';}}
 function fbLogin(){if(!FB.auth){LB.toast={s:'서버 연결 중이에요. 잠시 뒤 다시 눌러 주세요',t:2};return;}const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
  FB.auth.signInWithPopup(pv).catch(e=>{if(/popup|operation-not-supported/i.test(e.code||''))FB.auth.signInWithRedirect(pv);else{FB.msg='로그인 실패: '+(e.code||'오류');}});}
 function fbLogout(){if(FB.auth)FB.auth.signOut();}
 const saveDoc=()=>FB.fs.collection('data').doc('users').collection(FB.user.uid).doc('nyangmeong');
-function cloudSoon(){if(FB.st!=='ok'||FB.busy)return;clearTimeout(FB.t);FB.t=setTimeout(cloudPush,2500);}
-function cloudPush(){if(FB.st!=='ok'||FB.busy)return;clearTimeout(FB.t);const j=JSON.stringify(SV);saveDoc().set({j,at:SV.sAt||Date.now(),v:VER}).then(()=>{FB.last=Date.now();}).catch(()=>{FB.msg='서버 저장 실패 (잠시 뒤 다시 시도)';});}
-function cloudLoad(){FB.busy=true;saveDoc().get().then(d=>{FB.busy=false;const x=d.exists?d.data():null;
-  if(x&&x.j&&(x.at||0)>(SV.sAt||0)){try{const s=JSON.parse(x.j);SV=Object.assign(SV,s);relMigrate();localStorage.setItem(SKEY,JSON.stringify(SV));LB.toast={s:'서버에 저장된 기록을 불러왔어요',t:2.2};}catch(_){}}
-  else cloudPush();FB.last=Date.now();}).catch(()=>{FB.busy=false;FB.msg='서버 기록을 불러오지 못했어요';});}
+function cloudSoon(){if(FB.st!=='ok'||FB.busy||FB.deleting)return;clearTimeout(FB.t);FB.t=setTimeout(cloudPush,2500);}
+function cloudPush(){if(FB.st!=='ok'||FB.busy||FB.deleting)return;clearTimeout(FB.t);const j=JSON.stringify(SV);saveDoc().set({j,at:SV.sAt||Date.now(),v:VER}).then(()=>{FB.last=Date.now();}).catch(()=>{FB.msg='서버 저장 실패 (잠시 뒤 다시 시도)';});}
+function cloudLoad(){FB.busy=true;const uid=FB.user.uid;
+ Promise.all([saveDoc().get(),FB.fs.collection('nm_deleted').doc(uid).get().then(t=>t.exists?t.data():null).catch(()=>null)]).then(([d,tb])=>{FB.busy=false;const x=d.exists?d.data():null;
+  const foreign=!!(SV.own&&SV.own!==uid),stale=!!(tb&&tb.delAt&&(SV.sAt||0)<=tb.delAt);
+  if(x&&x.j&&(foreign||(x.at||0)>(SV.sAt||0))){try{const s=JSON.parse(x.j);SV=Object.assign(JSON.parse(SVDEF),s);SV.own=uid;relMigrate();localStorage.setItem(SKEY,JSON.stringify(SV));LB.toast={s:'서버에 저장된 기록을 불러왔어요',t:2.2};}catch(_){}}
+  else if(!x&&(foreign||stale)){const nm=foreign?null:SV.name;SV=JSON.parse(SVDEF);SV.own=uid;SV.tut=true;if(nm)SV.name=nm;try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}LB.toast={s:'이 기기에 남은 다른(또는 삭제된) 계정 기록은 쓰지 않고 새로 시작해요',t:3};cloudPush();}
+  else{SV.own=uid;cloudPush();}
+  FB.last=Date.now();}).catch(()=>{FB.busy=false;FB.msg='서버 기록을 불러오지 못했어요';});}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudPush();});
 let INST=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;});addEventListener('appinstalled',()=>{INST=null;});
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -1880,7 +1885,7 @@ function devLobby(){
   ['프로필 Lv +5',()=>{SV.lv+=5;}],['3배속 이용권 '+(SV.sp3?'회수':'지급'),()=>{SV.sp3=!SV.sp3;}],['통조림 +500',()=>{SV.cans=(SV.cans||0)+500;}],['던전 횟수 초기화',()=>{SV.dun={day:today(),c:0,r:0,k:0};}],['보석 세트 지급 (등급별)',()=>{for(let g=0;g<6;g++)for(const el of ['f','w','d'])SV.gems.push({id:SV.gid++,el,g,lv:0});}],['스킨·테두리 전부 해금',()=>{UNITS.forEach(u=>SV.skins[u.id]=u.skins.slice());FUS.concat(FUS2).forEach(f=>SV.skins[f.id]=UD[f.id].skins.slice());SV.frames=Object.keys(FRM);}],['튜토리얼 다시',()=>{SV.tut=false;}],['시즌 종료 테스트',()=>{SV.sk='2000-01';seasonCheck();}],['개발자 모드 끄기',()=>{SV.dev=false;LB.modal=null;}]];const L16=L.length-1;
  ctx.fillStyle='rgba(20,15,35,.85)';ctx.fillRect(0,0,W,H);T('개발자 모드 · 로비',W/2,120,26,'#7cf09a');closeX(W-40,118,()=>{LB.modal=null;});
  L.forEach(([l,fn],i)=>btn(20+(i%2)*256,146+Math.floor(i/2)*58,244,50,l,null,i===L16?'#ff5d6c':'#3d8bff',true,()=>{fn();save();if(l!=='시즌 종료 테스트'&&i!==L16)LB.toast={s:l+' 완료',t:1.2};},17,i!==L16&&l!=='시즌 종료 테스트'&&l!=='튜토리얼 다시'?1:0));
- btn(20,840,W-40,54,LB.wipe?'정말 전체 초기화 (한 번 더)':'전체 데이터 초기화',null,'#c0303f',true,()=>{if(!LB.wipe){LB.wipe=1;return;}try{localStorage.removeItem(SKEY);}catch(_){}location.reload();},18);
+ btn(20,840,W-40,54,LB.wipe?'정말 이 기기 기록 초기화 (한 번 더)':'이 기기 기록 초기화',null,'#c0303f',true,()=>{if(!LB.wipe){LB.wipe=1;return;}try{localStorage.removeItem(SKEY);}catch(_){}location.reload();},18);
 }
 /* ---------- lobby ---------- */
 function lobbyDraw(dt){
@@ -2209,7 +2214,7 @@ function lobbyModal(){
  const M=LB.modal;ctx.fillStyle='rgba(42,31,61,.6)';ctx.fillRect(0,0,W,H);
  OVL=true;hit(0,0,W,H,()=>{});
  if(M.t==='skin'||M.t==='cash')panel(50,300,W-100,340,26,'#fff8ea',5);
- if(M.t==='rank')rankModal();else if(M.t==='wkres')wkResModal();else if(M.t==='rules')rulesModal();else if(M.t==='prob')probModal();else if(M.t==='pvp')pvpModal();else if(M.t==='dev')devLobby();else if(M.t==='rrou')rrouModal();else if(M.t==='prof')profModal();else if(M.t==='mail')mailModal();else if(M.t==='defpick')defPickModal();else if(M.t==='batch')batchModal();else if(M.t==='kshop')kshopModal();else if(M.t==='helper')helperModal();else if(M.t==='gem')gemModal();else if(M.t==='mis')misModal();else if(M.t==='race')raceModal();else if(M.t==='dun')dunModal();else if(M.t==='canshop'){panel(50,270,W-100,400,26,'#fff8ea',5);T('통조림 구매',W/2,312,26,'#ff7a59');closeX(W-72,296,()=>{LB.modal=M.back==='gem'?{t:'gem'}:null;});canIcon(W/2,376,30);T('보유 별사탕 '+SV.candy.toLocaleString()+' · 통조림 '+(SV.cans||0),W/2,430,13,'#5a5072','center',false);[[30,360,''],[100,1080,'10% 할인'],[330,3240,'18% 할인']].forEach(([n,c,d],i)=>btn(80,452+i*66,W-160,56,'통조림 '+n+'개 · '+c+' 별사탕',d||null,'#ff7a59',SV.candy>=c,()=>{SV.candy-=c;SV.cans=(SV.cans||0)+n;save();sfx('coin');LB.toast={s:'통조림 +'+n,t:1.5};},16));T('통조림은 재화던전에서도 얻을 수 있어요',W/2,654,12,'#9a8fb8','center',false);}else if(M.t==='fbook'){fbookDraw(false);}else if(M.t==='tutask'){panel(50,300,W-100,340,26,'#fff8ea',5);critter(W/2,384,40,SV.av,'mage',{});T('처음이신가요?',W/2,456,26,'#3a2a5c','center',false);T('게임 방법을 한 단계씩 따라 하며 배워요 (약 2분)',W/2,490,14,'#5a5072','center',false);btn(80,520,W-160,62,'튜토리얼 시작',null,'#ff5d6c',true,startTutorial,22);btn(80,592,W-160,36,'괜찮아요, 바로 할게요',null,'#9a8fb8',true,()=>{LB.modal=null;},14);}else if(M.t==='rou')rouModal();else if(M.t==='att')attModal();else if(M.t==='season')seasonModal();else if(M.t==='seasonEnd')seasonEndModal();
+ if(M.t==='rank')rankModal();else if(M.t==='wkres')wkResModal();else if(M.t==='rules')rulesModal();else if(M.t==='prob')probModal();else if(M.t==='pvp')pvpModal();else if(M.t==='dev')devLobby();else if(M.t==='rrou')rrouModal();else if(M.t==='prof')profModal();else if(M.t==='mail')mailModal();else if(M.t==='defpick')defPickModal();else if(M.t==='batch')batchModal();else if(M.t==='kshop')kshopModal();else if(M.t==='helper')helperModal();else if(M.t==='gem')gemModal();else if(M.t==='mis')misModal();else if(M.t==='acct')acctModal();else if(M.t==='race')raceModal();else if(M.t==='dun')dunModal();else if(M.t==='canshop'){panel(50,270,W-100,400,26,'#fff8ea',5);T('통조림 구매',W/2,312,26,'#ff7a59');closeX(W-72,296,()=>{LB.modal=M.back==='gem'?{t:'gem'}:null;});canIcon(W/2,376,30);T('보유 별사탕 '+SV.candy.toLocaleString()+' · 통조림 '+(SV.cans||0),W/2,430,13,'#5a5072','center',false);[[30,360,''],[100,1080,'10% 할인'],[330,3240,'18% 할인']].forEach(([n,c,d],i)=>btn(80,452+i*66,W-160,56,'통조림 '+n+'개 · '+c+' 별사탕',d||null,'#ff7a59',SV.candy>=c,()=>{SV.candy-=c;SV.cans=(SV.cans||0)+n;save();sfx('coin');LB.toast={s:'통조림 +'+n,t:1.5};},16));T('통조림은 재화던전에서도 얻을 수 있어요',W/2,654,12,'#9a8fb8','center',false);}else if(M.t==='fbook'){fbookDraw(false);}else if(M.t==='tutask'){panel(50,300,W-100,340,26,'#fff8ea',5);critter(W/2,384,40,SV.av,'mage',{});T('처음이신가요?',W/2,456,26,'#3a2a5c','center',false);T('게임 방법을 한 단계씩 따라 하며 배워요 (약 2분)',W/2,490,14,'#5a5072','center',false);btn(80,520,W-160,62,'튜토리얼 시작',null,'#ff5d6c',true,startTutorial,22);btn(80,592,W-160,36,'괜찮아요, 바로 할게요',null,'#9a8fb8',true,()=>{LB.modal=null;},14);}else if(M.t==='rou')rouModal();else if(M.t==='att')attModal();else if(M.t==='season')seasonModal();else if(M.t==='seasonEnd')seasonEndModal();
  if(M.t==='skin'){const u=UD[M.u],pr=skinPrice(u,M.k),ok=SV.candy>=pr;
   critter(W/2,400,46,u.sp,u.cl,{moving:true,skin:M.k});T(SKT[M.k].n+' '+u.name,W/2,476,22,'#3a2a5c','center',false);{const g=skGrade(M.k);pill(W/2-28,324,56,20,SKGC[g],SKGN[g],12);if(g===3)T('전설 스킨 보유 시 [무지개 테두리] 무료',W/2,536,12,'#ff9f1c','center',false);}
   candy(W/2-36,512,10);T(String(pr),W/2-16,513,20,ok?'#ff5fa8':'#ff4d4d','left',false);
@@ -2281,8 +2286,77 @@ function profModal(){panel(40,150,W-80,730,26,'#fff8ea',5);T('프로필',W/2,212
  {const x=W/2+170,y=578;if(SV.avImg){ctx.fillStyle='#ffd23f';circ(x,y,33);ctx.fill();myAv(x,y,28,'#ff9f1c');}else{ctx.lineWidth=3;ctx.strokeStyle=OUT;circ(x,y,28);fs('#e3dcef');T('📷',x,y-4,20,'#3a2a5c','center',false);T('사진',x,y+16,11,'#3a2a5c','center',false);}hit(x-32,y-32,64,64,pickPhoto);T('내 사진',x,y+40,10,'#5a5072','center',false);}
  T(IS_WEB?(FB.st==='ok'?'구글 계정 연결됨 · 서버 자동 저장':'게스트 · 이 기기에만 저장돼요'):'이 기기의 브라우저에 저장돼요',W/2,726,13,FB.st==='ok'?'#1d8a45':'#7d7393','center',false);
  btn(70,740,W-140,40,SV.snd===false?'🔇 소리 꺼짐 (눌러서 켜기)':'🔊 소리 켜짐 (눌러서 끄기)',null,SV.snd===false?'#9a8fb8':'#35c46a',true,()=>{SV.snd=SV.snd===false;save();if(SV.snd!==false){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();}catch(_){}sfx('merge');}},16);
- btn(70,786,W-140,44,'로그인 화면으로 가기',null,'#ff5d6c',true,()=>{const e=document.getElementById('nmIn');if(e)e.remove();LB.nmEdit=false;save();cloudPush();LB.modal=null;SCR='login';sfx('go');},18);
+ btn(70,786,(W-150)/2,44,'로그인 화면',null,'#ff5d6c',true,()=>{const e=document.getElementById('nmIn');if(e)e.remove();LB.nmEdit=false;save();cloudPush();LB.modal=null;SCR='login';sfx('go');},16);
+ btn(80+(W-150)/2,786,(W-150)/2,44,'⚙ 설정·계정 관리',null,'#3d8bff',true,()=>{const e=document.getElementById('nmIn');if(e)e.remove();LB.nmEdit=false;LB.modal={t:'acct',st:'menu'};},15);
  btn(70,836,W-140,36,'닫기',null,'#9a8fb8',true,()=>{const e=document.getElementById('nmIn');if(e)e.blur();LB.modal=null;},15);}
+/* ---------- 설정 · 계정 관리 · 계정 삭제 ---------- */
+const NM_FN_REGION='asia-northeast3',NM_FN='nmDeleteAccount',NM_PRIV='privacy.html',NM_DELPAGE='delete-account.html';
+const acctOn=()=>IS_WEB&&FB.st==='ok'&&FB.user&&!FB.user.isAnonymous;
+function openPage(u){try{window.open(u,'_blank');}catch(_){location.href=u;}}
+function wipeDevice(){try{localStorage.removeItem(SKEY);}catch(_){}try{sessionStorage.clear();}catch(_){}
+ return (window.caches?caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('nyangmeong-')).map(n=>caches.delete(n)))):Promise.resolve()).catch(()=>{});}
+async function acctReauth(){const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account',login_hint:(FB.user&&FB.user.email)||''});
+ try{const r=await FB.user.reauthenticateWithPopup(pv);if(!r||!r.user||r.user.uid!==UID)throw {code:'nm/mismatch'};return Date.now();}
+ catch(e){const c=(e&&e.code)||'';if(/popup-blocked|operation-not-supported/.test(c)){sessionStorage.setItem('nmDelRe','1');await FB.user.reauthenticateWithRedirect(pv);return 0;}
+  if(/user-mismatch/.test(c))throw {code:'nm/mismatch'};throw e;}}
+async function acctDelete(){const M=LB.modal;if(M.busy)return;M.busy=true;M.err='';
+ try{if(!M.re||Date.now()-M.re>4*60*1000){M.st='reauth';const t=await acctReauth();if(!t){M.busy=false;return;}M.re=t;}
+  M.st='run';FB.deleting=true;clearTimeout(FB.t);
+  const fn=firebase.app().functions(NM_FN_REGION).httpsCallable(NM_FN);const r=await fn({confirm:'DELETE_NYANGMEONG'});
+  if(!r||!r.data||!r.data.ok)throw {code:'nm/server'};
+  M.res=r.data;FB.wiped=true;await wipeDevice();SV.own=null;try{await FB.auth.signOut();}catch(_){}M.st='done';}
+ catch(e){const c=(e&&e.code)||'',msg=String((e&&e.message)||'');
+  if(/popup-closed|cancelled-popup|user-cancelled/.test(c)){M.st='confirm';M.err='본인 확인을 취소해서 아무것도 지우지 않았어요';}
+  else if(c==='nm/mismatch'){M.st='confirm';M.err='지금 로그인한 계정과 다른 구글 계정을 골랐어요. 아무것도 지우지 않았어요';}
+  else if(/failed-precondition/.test(c)||/recent-login/.test(msg)){M.re=0;M.st='confirm';M.err='본인 확인 시간이 지났어요. 다시 확인해 주세요';FB.deleting=false;}
+  else{M.st='fail';M.err=/not-found|internal|unavailable|deadline|network/.test(c)?'서버 처리 중 문제가 생겼어요 ('+c.replace('functions/','')+')':'오류: '+(c||msg||'알 수 없음');}}
+ M.busy=false;}
+function acctModal(){const M=LB.modal,st=M.st||'menu',on=acctOn();panel(30,150,W-60,700,26,'#fff8ea',5);
+ const close=()=>{if(st==='run'||st==='reauth')return;if(st==='done'){location.reload();return;}LB.modal=null;};
+ if(st!=='run'&&st!=='reauth')closeX(W-52,172,close);
+ if(st==='menu'){T('설정 · 계정 관리',W/2,196,26,'#3a2a5c','center',false);
+  rr(56,226,W-112,74,16);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=OUT;ctx.stroke();myAv(96,263,24,'#fff');
+  T(on?'구글 계정으로 로그인됨':'게스트 (이 기기에만 저장)',132,252,15,'#3a2a5c','left',false);T(on?cut(FB.user.email||'',30,W-200):(IS_WEB?'로그인하면 기록이 서버에 저장돼요':'이 기기의 브라우저에 저장돼요'),132,276,12,'#7d7393','left',false);
+  btn(56,318,W-112,54,'개인정보처리방침',null,'#9b5cff',IS_WEB,()=>openPage(NM_PRIV),17);
+  btn(56,384,W-112,62,'이 기기 기록 초기화',on?'이 기기 저장만 지움 · 서버 기록은 그대로':'이 기기에 저장된 기록을 모두 지움','#ff9f1c',true,()=>{M.st='wipe';M.ck=false;},18);
+  if(on){T('계정 관리',W/2,476,14,'#7d7393','center',false);btn(56,492,W-112,62,'계정 삭제','냥멍 히어로즈 계정과 서버 기록을 영구 삭제','#c0303f',true,()=>{M.st='info';M.ck=false;M.err='';},18);}
+  else if(IS_WEB)T('계정 삭제는 구글 로그인 후 이용할 수 있어요',W/2,486,13,'#7d7393','center',false);
+  if(IS_WEB)T('앱을 지운 뒤에도 웹에서 삭제 요청: kdjoon6280.github.io/nyangmeong/'+NM_DELPAGE,W/2,806,11,'#7d7393','center',false);
+  btn(56,744,W-112,48,'닫기',null,'#9a8fb8',true,close,16);return;}
+ if(st==='wipe'){T('이 기기 기록 초기화',W/2,196,24,'#ff9f1c','center',false);
+  const L=on?['이 기기(브라우저·앱)에 저장된 기록만 지워요.','서버에 저장된 계정 기록은 지워지지 않아요.','같은 구글 계정으로 다시 로그인하면 서버 기록을 불러와요.']:['이 기기에 저장된 게스트 기록을 모두 지워요.','게스트 기록은 서버에 없어서 지우면 되돌릴 수 없어요.','영웅·유물·보석·재화·스킨이 모두 처음으로 돌아가요.'];
+  L.forEach((t,i)=>T(t,W/2,250+i*28,14,'#3a2a5c','center',false));
+  btn(56,380,W-112,58,M.ck?'정말 초기화 (한 번 더 확인)':'초기화',null,'#ff9f1c',true,()=>{if(!M.ck){M.ck=true;return;}if(on){FB.deleting=true;clearTimeout(FB.t);}FB.wiped=true;wipeDevice().then(()=>{if(on){SV.own=null;FB.auth.signOut().catch(()=>{});}location.reload();});},18);
+  btn(56,450,W-112,50,'취소',null,'#9a8fb8',true,()=>{M.st='menu';},16);return;}
+ if(st==='info'){T('계정 삭제',W/2,196,26,'#c0303f','center',false);T(cut(FB.user&&FB.user.email||'',34,W-120),W/2,224,12,'#7d7393','center',false);
+  rr(52,240,W-104,300,16);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=OUT;ctx.stroke();T('삭제되는 항목',72,264,15,'#3a2a5c','left');
+  ['· 게임 진행도: 레벨·영웅·유물·보석·스킨·테두리','· 보유 재화: 별사탕·열쇠·통조림·도우미·이용권','· 랭킹 기록과 이번 주 순위 (랭크·무한레이스)','· 공유 덱·듀오 기록, 받은 우편함','· 냥멍 히어로즈 로그인 연결 (아래 참고)','· 이 기기에 남은 기록과 로그인 정보'].forEach((t,i)=>T(t,72,294+i*26,13,'#3a2a5c','left',false));
+  T('삭제 후에는 복구할 수 없어요. 산 상품도 사라져요.',W/2,462,14,'#c0303f','center',false);
+  T('구글 계정 자체는 삭제되지 않아요 (구글 메일·드라이브 등 그대로).',W/2,488,12,'#3a2a5c','center',false);
+  T('같은 로그인을 쓰는 대기업총무팀 기록이 있으면 로그인 계정은 유지돼요.',W/2,510,11,'#7d7393','center',false);
+  T('다른 사람에게 보낸 우편은 받은 사람 우편함에 남아요.',W/2,530,11,'#7d7393','center',false);
+  T('법령상 보관 정보: 현재 실제 결제가 없어 별도 보관 항목이 없어요.',W/2,566,12,'#5a5072','center',false);T('(유료 판매 시작 후 결제 기록은 전자상거래법에 따라 5년 보관 — 개인정보처리방침 참고)',W/2,586,11,'#7d7393','center',false);
+  btn(56,612,(W-124)/2,56,'취소',null,'#9a8fb8',true,()=>{M.st='menu';},18);btn(68+(W-124)/2,612,(W-124)/2,56,'다음',null,'#c0303f',true,()=>{M.st='confirm';M.ck=false;},18);
+  btn(56,682,W-112,40,'개인정보처리방침 보기',null,'#9b5cff',true,()=>openPage(NM_PRIV),13);return;}
+ if(st==='confirm'||st==='reauth'){T('최종 확인',W/2,196,26,'#c0303f','center',false);
+  T('삭제를 누르면 구글 로그인 창이 한 번 더 떠요.',W/2,240,14,'#3a2a5c','center',false);T('지금 계정과 같은 구글 계정을 골라 본인 확인을 해 주세요.',W/2,264,14,'#3a2a5c','center',false);
+  T('본인 확인 전에는 아무것도 지워지지 않아요.',W/2,292,13,'#1d8a45','center',false);
+  rr(56,320,W-112,64,16);ctx.fillStyle=M.ck?'#fff3c4':'#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=OUT;ctx.stroke();rr(72,338,28,28,7);ctx.fillStyle=M.ck?'#c0303f':'#fff';ctx.fill();ctx.stroke();if(M.ck)T('✓',86,353,20,'#fff');
+  T('복구할 수 없다는 것을 확인했어요',112,353,15,'#3a2a5c','left',false);hit(56,320,W-112,64,()=>{M.ck=!M.ck;});
+  if(M.re)T('✓ 본인 확인 완료 · 4분 안에 진행해 주세요',W/2,404,13,'#1d8a45','center',false);
+  if(M.err)T(M.err,W/2,428,13,'#c0303f','center',false);
+  btn(56,450,W-112,64,st==='reauth'?'구글 본인 확인 중…':M.re?'계정 영구 삭제':'구글 본인 확인 후 삭제',null,'#c0303f',M.ck&&st!=='reauth',acctDelete,19);
+  btn(56,526,W-112,50,'취소 (아무것도 지우지 않음)',null,'#9a8fb8',st!=='reauth',()=>{M.st='menu';M.re=0;},15);return;}
+ if(st==='run'){T('삭제하는 중…',W/2,300,28,'#3a2a5c','center',false);T('창을 닫지 말고 잠시만 기다려 주세요',W/2,340,14,'#5a5072','center',false);for(let i=0;i<8;i++){const a=TIME*4+i*.785;circ(W/2+Math.cos(a)*30,430+Math.sin(a)*30,5);fs(i%2?'#ff5fa8':'#9b5cff',false);}return;}
+ if(st==='fail'){T('삭제를 끝내지 못했어요',W/2,220,24,'#c0303f','center',false);T(M.err||'',W/2,258,13,'#3a2a5c','center',false);
+  T('일부만 지워졌을 수 있어요. [다시 시도]를 누르면 남은 것부터 이어서 지워요.',W/2,290,12,'#5a5072','center',false);T('이 기기 기록과 로그인은 완료될 때까지 그대로 둬요.',W/2,312,12,'#5a5072','center',false);
+  btn(56,346,W-112,62,'다시 시도',null,'#c0303f',true,acctDelete,20);btn(56,420,W-112,50,'나중에 하기',null,'#9a8fb8',true,()=>{FB.deleting=false;M.st='menu';},15);
+  T('웹에서도 요청할 수 있어요: kdjoon6280.github.io/nyangmeong/'+NM_DELPAGE,W/2,500,11,'#7d7393','center',false);return;}
+ if(st==='done'){T('계정을 삭제했어요',W/2,230,28,'#3a2a5c','center',false);critter(W/2,330,36,'cat','warrior',{});
+  T('그동안 냥멍 히어로즈와 함께해 줘서 고마워요',W/2,410,15,'#3a2a5c','center',false);
+  T(M.res&&M.res.authKept?'대기업총무팀에서 쓰는 로그인은 남겨 두었어요 (그 게임 기록 보호).':'로그인 계정까지 모두 삭제했어요.',W/2,440,12,'#5a5072','center',false);
+  T('구글 계정 자체는 삭제되지 않았어요. 이 기기 기록·로그인 정보도 지웠어요.',W/2,462,12,'#5a5072','center',false);
+  btn(56,500,W-112,60,'시작 화면으로',null,'#35c46a',true,()=>location.reload(),20);return;}}
 /* ---------- mailbox ---------- */
 const MK={none:'없음',candy:'별사탕',key:'열쇠',dkey:'디펜스 열쇠'},MMAX={candy:1000,key:10,dkey:10},MDAY=5;
 const MB={inbox:[],pl:[],st:'idle',at:0,plAt:0,err:''};

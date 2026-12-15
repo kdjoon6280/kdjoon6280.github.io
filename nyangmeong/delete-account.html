@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>냥멍 히어로즈 계정 삭제</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+html{background:linear-gradient(#ffd9a8,#ffb35c) fixed;min-height:100%}body{margin:0;min-height:100vh;color:#3a2a5c;font:16px/1.7 -apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+main{max-width:540px;margin:0 auto;padding:22px 16px 60px}
+.box{background:#fff8ea;border:4px solid #3a2a5c;border-radius:22px;padding:18px 20px;margin:14px 0;box-shadow:0 6px 0 rgba(42,31,61,.35)}
+h1{font-family:Jua,sans-serif;font-size:30px;margin:4px 0;color:#c0303f;text-align:center}h2{font-family:Jua,sans-serif;font-size:20px;margin:0 0 6px}
+button{font:inherit;font-family:Jua,sans-serif;font-size:19px;border:3px solid #3a2a5c;border-radius:16px;padding:12px 16px;width:100%;margin-top:10px;cursor:pointer;box-shadow:0 4px 0 rgba(42,31,61,.4);color:#fff}
+.g{background:#3d8bff}.r{background:#c0303f}.n{background:#9a8fb8}button:disabled{opacity:.45;cursor:default}
+ul{margin:6px 0;padding-left:20px}.d{color:#7d7393;font-size:14px}.er{color:#c0303f;font-weight:700}.ok{color:#1d8a45;font-weight:700}
+label{display:flex;gap:10px;align-items:center;background:#fff;border:3px solid #3a2a5c;border-radius:14px;padding:10px 12px;margin-top:10px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:#c0303f}.hide{display:none}a{color:#3d8bff}
+</style></head><body><main>
+<h1>냥멍 히어로즈 계정 삭제</h1>
+<p class="d" style="text-align:center">앱을 지웠어도 여기서 계정 삭제를 요청할 수 있어요.<br>게임 안에서는 <b>프로필 → ⚙ 설정·계정 관리 → 계정 삭제</b>로도 할 수 있어요.</p>
+<div class="box"><h2>삭제되는 항목</h2>
+<ul><li>게임 진행도: 레벨·영웅·유물·보석·스킨·테두리</li><li>보유 재화: 별사탕·열쇠·통조림·도우미·이용권</li><li>랭킹 기록(랭크·무한레이스), 공유 덱·듀오 기록, 받은 우편함</li><li>냥멍 히어로즈 로그인 연결</li></ul>
+<p class="er">삭제 후에는 복구할 수 없어요. 산 상품도 사라져요.</p>
+<p class="d">· 구글 계정 자체는 삭제되지 않아요.<br>· 같은 로그인을 쓰는 '대기업총무팀' 기록이 있으면 그 게임을 위해 로그인 계정은 남기고 냥멍 히어로즈 기록만 지워요.<br>· 다른 사람에게 보낸 우편은 받은 사람 우편함에 남아요.<br>· 법령상 보관 정보: 현재 실제 결제가 없어 없어요. 유료 판매 시작 후 결제 기록은 전자상거래법에 따라 5년 보관해요. 삭제 처리 표시(UID·시각)는 30일 뒤 자동 삭제돼요.<br>· 자세한 내용: <a href="privacy.html">개인정보처리방침</a></p></div>
+
+<div class="box" id="s1"><h2>1. 본인 확인</h2><p>게임에서 쓰던 <b>같은 구글 계정</b>으로 로그인해 주세요.</p>
+<button class="g" id="login">구글 계정으로 본인 확인</button><p id="who" class="d"></p></div>
+
+<div class="box hide" id="s2"><h2>2. 최종 확인</h2>
+<p>이 계정의 냥멍 히어로즈 기록을 모두 지워요: <b id="em"></b></p>
+<label><input type="checkbox" id="ck"> 복구할 수 없다는 것을 확인했어요</label>
+<button class="r" id="go" disabled>계정 영구 삭제</button>
+<button class="n" id="cancel">취소 (아무것도 지우지 않음)</button>
+<p id="msg"></p></div>
+
+<div class="box hide" id="s3"><h2>삭제 완료</h2><p class="ok" id="done"></p><p class="d">구글 계정 자체는 삭제되지 않았어요. 이 브라우저의 로그인 정보도 지웠어요.</p></div>
+<p class="d" style="text-align:center">문의: <a href="mailto:kdjoon6280@gmail.com">kdjoon6280@gmail.com</a></p>
+</main>
+<script>
+const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
+const REGION='asia-northeast3',FN='nmDeleteAccount',$=id=>document.getElementById(id);
+let auth=null,reAt=0;
+function ld(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
+function show(id,on){$(id).classList.toggle('hide',!on);}
+function msg(t,cls){$('msg').className=cls||'';$('msg').textContent=t;}
+async function init(){const b='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+ try{await ld(b+'app-compat.js');await ld(b+'auth-compat.js');await ld(b+'functions-compat.js');}catch(e){$('who').textContent='서버에 연결하지 못했어요. 잠시 뒤 새로고침해 주세요.';return;}
+ if(!firebase.apps.length)firebase.initializeApp(FB_CFG);auth=firebase.auth();try{await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);}catch(_){}
+ try{const r=await auth.getRedirectResult();if(r&&r.user)reAt=Date.now();}catch(e){$('who').textContent='로그인 실패: '+(e.code||'오류');}
+ auth.onAuthStateChanged(u=>{if(u&&!u.isAnonymous&&reAt){$('who').textContent='확인됨: '+(u.email||'');$('em').textContent=u.email||'';show('s2',true);}else{show('s2',false);}});}
+$('login').onclick=async()=>{if(!auth)return;const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+ try{if(auth.currentUser)await auth.signOut();const r=await auth.signInWithPopup(pv);reAt=Date.now();$('who').textContent='확인됨: '+(r.user.email||'');$('em').textContent=r.user.email||'';show('s2',true);}
+ catch(e){const c=e.code||'';if(/popup-blocked|operation-not-supported/.test(c)){await auth.signInWithRedirect(pv);return;}$('who').textContent=/popup-closed|cancelled/.test(c)?'본인 확인을 취소했어요.':'로그인 실패: '+c;}};
+$('ck').onchange=()=>{$('go').disabled=!$('ck').checked;};
+$('cancel').onclick=async()=>{try{await auth.signOut();}catch(_){}reAt=0;show('s2',false);$('ck').checked=false;$('go').disabled=true;$('who').textContent='취소했어요. 아무것도 지우지 않았어요.';};
+$('go').onclick=async()=>{if(!auth||!auth.currentUser)return;if(Date.now()-reAt>4*60*1000){$('who').innerHTML='<span class="er">본인 확인 시간이 지났어요. 위 버튼으로 다시 확인해 주세요.</span>';show('s2',false);return;}
+ $('go').disabled=true;$('cancel').disabled=true;msg('삭제하는 중… 창을 닫지 말아 주세요.');
+ try{const r=await firebase.app().functions(REGION).httpsCallable(FN)({confirm:'DELETE_NYANGMEONG'});if(!r||!r.data||!r.data.ok)throw {code:'server'};
+  try{localStorage.removeItem('nyangmeong_autochess_v1');}catch(_){}try{await auth.signOut();}catch(_){}
+  $('done').textContent=r.data.authKept?'냥멍 히어로즈 기록을 모두 지웠어요. (대기업총무팀 기록이 있어 로그인 계정은 남겨 두었어요)':'냥멍 히어로즈 기록과 로그인 계정을 모두 지웠어요.';show('s1',false);show('s2',false);show('s3',true);}
+ catch(e){const c=(e.code||'').replace('functions/','');$('cancel').disabled=false;
+  if(c==='failed-precondition'){$('who').innerHTML='<span class="er">본인 확인 시간이 지났어요. 아무것도 지우지 않았어요. 위 버튼으로 다시 확인해 주세요.</span>';show('s2',false);reAt=0;}
+  else{msg('삭제를 끝내지 못했어요 ('+(c||'오류')+'). 일부만 지워졌을 수 있어요 — [계정 영구 삭제]를 다시 누르면 남은 것부터 이어서 지워요.','er');$('go').disabled=!$('ck').checked;}}};
+init();
+</script></body></html>
