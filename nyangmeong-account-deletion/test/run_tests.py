@@ -6,7 +6,7 @@ src=open(f'{ROOT}/index.html').read()
 assert "relMigrate();initDB();verCheck();" in src
 open(f'{SITE}/index.html','w').write(src.replace("relMigrate();initDB();verCheck();","window.T_={LB,SV:()=>SV,FB,scr:v=>{SCR=v},acctOn};relMigrate();initDB();verCheck();"))
 for f in ['delete-account.html','privacy.html']: open(f'{SITE}/{f}','w').write(open(f'{ROOT}/web/{f}').read())
-open(f'{SITE}/djgs-delete.html','w').write(open('/home/claude/kdjoon6280/djgs/delete.html').read())  # 대기업총무팀 웹 삭제 페이지(분리 수정본)
+import subprocess;open(f'{SITE}/djgs-delete.html','w').write(subprocess.run(['git','-C','/home/claude/kdjoon6280/djgs','show','separate-nyangmeong:delete.html'],capture_output=True,text=True,check=True).stdout)  # 대기업총무팀 웹 삭제 페이지(분리 수정본)
 FAKE=open(f'{ROOT}/test/fakeSdk.js').read()
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
