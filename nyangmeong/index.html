@@ -195,7 +195,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,awk:{},ast:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12162322',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12162328',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -3374,7 +3374,7 @@ class Battle{
   aoe(x,r,m,o={}){this.ring(x,this.G-20,o.col||'#ff9d3c',r);for(const e of this.alive())if(Math.abs(e.x-x)<r+e.reach){this.hit(e,m,o);if(o.burn){e.burn=this.knight.st.atk*o.burn;e.burnT=3}}}
   thorns(e){if(this.knight.st.thorn)this.hit(e,this.knight.st.thorn)}
   onKill(e){
-    this.kills++;this.xp+=(2+this.o.chapter)*(e.boss?6:1);const R=CFG.rage;this.rage+=e.boss?(this.wave===this.W()?R.boss:R.mini):R.kill;Snd.play('die');this.puff(e.x,e.cy,'#fff',e.boss?28:14);this.puff(e.x,e.cy,'#ffe27a',e.boss?10:5);if(!e.boss)this.shake=Math.max(this.shake,4);if(e.boss){this.shake=12;this.zoom=1.6;this.freeze(.3,true)}
+    this.kills++;this.xp+=(2+this.o.chapter)*(e.boss?6:1);const R=EXRAGE;this.rage+=e.boss?(this.wave===this.W()?R.boss:R.mini):R.kill;Snd.play('die');this.puff(e.x,e.cy,'#fff',e.boss?28:14);this.puff(e.x,e.cy,'#ffe27a',e.boss?10:5);if(!e.boss)this.shake=Math.max(this.shake,4);if(e.boss){this.shake=12;this.zoom=1.6;this.freeze(.3,true)}
     if(this.o.mode==='run'){if(e.boss&&(this.wave===this.W()?!this.alive().some(q=>q.boss):Math.random()<RELIC.drop)){this.keys++;this.num(e.x,e.y-60,'열쇠 +1','#ffd84a',24,true);Snd.play('up')}
       const g=Math.ceil(this.rl.gold*3*CFG.goldChap**this.o.chapter*(e.boss?6:1)),n=e.boss?8:2;this.gold+=g;for(let i=0;i<n;i++)Object.assign(this.coins.get(),{x:e.x,y:e.cy,vx:(Math.random()-.3)*120,vy:-160-Math.random()*140,t:0,layer:LAYER.ITEM})}
     if(this.knight.syn('fire')){const x=e.x;this.later(.1,()=>this.aoe(x,70,.8,{col:'#a7e063'}))}
@@ -3410,7 +3410,7 @@ class Battle{
       rain:()=>{for(let q=0;q<10;q++)this.later(q*.11,()=>{const e=this.rand();if(e)this.bullet({x:e.x+150,y:-60,vx:-420,vy:(this.G+20)/.36,r:10,mult:m/8,spr:'b_meteor',ground:e,aoe:60})})},
     })[h.id]();
   }
-  needRage(){return CFG.rage.need+CFG.rage.grow*this.picks}
+  needRage(){return EXRAGE.need+EXRAGE.grow*this.picks}
   useUlt(){if(this.ult<100||this.state!=='fight')return false;this.ult=0;this.knight.shield=2;this.shake=14;Snd.play('ult');this.slash=1;this.ultN=(this.ultN||0)+1;EXHOOK.ult(this);return true}
   tick(dt){
     const k=this.knight;k.y=this.G;this.time+=dt;
@@ -3613,7 +3613,7 @@ function exImpDraw(b){const now=b.time;for(let i=EXIMP.length-1;i>=0;i--){const 
    영구: 원정 장비(SV.exg) — 원정에서만 적용, 일반/랭크/기존 무한레이스에는 적용 안 됨 */
 const EXH=['g1','g2','g3','g4','g5','g6'];
 // 기본 능력치 (대기업총무팀 전투 수치 기준) · c: 0 근접 1 마법 2 원거리
-const EXB={g1:{atk:14.5,as:1.0,hp:620,c:0},g2:{atk:13.5,as:.95,hp:740,c:0},g3:{atk:9.2,as:1.0,hp:360,c:1},g4:{atk:14.5,as:.95,hp:640,c:0},g5:{atk:13.5,as:1.05,hp:400,c:2},g6:{atk:15,as:.9,hp:620,c:0}};
+const EXB={g1:{atk:18,as:1.0,hp:780,c:0},g2:{atk:17,as:.95,hp:925,c:0},g3:{atk:11.5,as:1.0,hp:450,c:1},g4:{atk:18,as:.95,hp:800,c:0},g5:{atk:17,as:1.05,hp:500,c:2},g6:{atk:19,as:.9,hp:775,c:0}};
 const EXSK={g1:{n:'태양의 포효',d:'적 전체 2초 기절 + 5초간 공격 속도 2배'},g2:{n:'대지 붕괴',d:'적 전체에 지진 3연타(공격력 220%씩) + 1.5초 기절'},
  g3:{n:'불사의 화염비',d:'체력 40% 회복 + 유성 8개(공격력 320% 범위)'},g4:{n:'화염 대돌진',d:'앞쪽 적에게 공격력 600% + 밀쳐내기, 3초 보호막'},
  g5:{n:'별빛 난무',d:'가장 약한 적 4명에게 치명타 700% + 체력 15% 회복'},g6:{n:'폭군의 포효',d:'적 전체 1.2초 기절·100% 피해 + 가장 강한 적 1200%'}};
@@ -3648,6 +3648,8 @@ function exHeroStats(S,noGear){S=S||exS();const B=EXB[S.hero]||EXB.g1,g=k=>noGea
 let EX=null;
 // 스테이지마다 적 체력·공격 배율 (대기업총무팀 enemyMul 구간)
 let EXSEG=[[0,1.12,1.08]];
+// 스킬 선택(분노 게이지): 처치로 차오름 — 대기업총무팀보다 천천히
+let EXRAGE={need:150,grow:20,kill:6,mini:40,boss:30};
 const EXK=540/390,EXGY=600,EXOY=EXGY-420*EXK,EXPY=706;
 const INKC='#1f1a2e';
 function exB(){if(!EX.b)EX.b=new DJ.Battle(e=>exBus(e));return EX.b;}
