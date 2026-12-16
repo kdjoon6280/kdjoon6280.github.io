@@ -195,7 +195,7 @@ const SKEY='nyangmeong_autochess_v1';
 let SV={name:'용감한 냥집사',av:'cat',lv:1,xp:0,candy:300,up:{},games:0,wins:0,best:0,tut:false,skins:{},eq:{},lp:0,peak:0,sk:'',att:{n:0,last:''},dm:{date:'',list:[],bonus:false},snd:true,keys:0,rel:{},pity:0,tix:0,rpity:0,drel:{},dkeys:0,drpity:0,cans:0,gems:[],gsock:[null,null,null],gid:1,sp3:false,sAt:0,awk:{},ast:0,mgot:[],mout:[],mday:'',mcnt:0,pvp:{w:0,l:0},myDeck:null};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SV=Object.assign(SV,s);}catch(_){}
 function save(){SV.sAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(SV));}catch(_){}cloudSoon();}
-const VER='12162307',IS_WEB=!(window.claude&&window.claude.use);
+const VER='12162317',IS_WEB=!(window.claude&&window.claude.use);
 const FB_CFG={apiKey:'AIzaSyB2jFFnNYxQFuROLSyqTvT33edYiunj3Rg',authDomain:'djgs-202612.firebaseapp.com',projectId:'djgs-202612',storageBucket:'djgs-202612.firebasestorage.app',messagingSenderId:'262178705539',appId:'1:262178705539:web:9df5ac9cc89d0e82d70bb6'};
 const FB={st:'off',user:null,fs:null,auth:null,t:null,msg:''};
 function ldJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
@@ -3789,7 +3789,25 @@ function exTabFight(dt,f,S){const bi=S.best%5;exScene(null,bi);const gy=EXGY;
  const fr=exFirst(nx);dBtn(...RX_GO(),'도전: '+nx+'스테이지','#ffb52e',true,()=>exStart(nx,false),28,'첫 클리어 '+fr.c+' 원정 재화 · 조각 '+fr.sh+' · 무료 보너스','fight');
  dBtn(...RX_REP(),'반복 도전','#4fa8ff',S.best>0,()=>{EX.mod='rep';},20,'재화 모으기','cup');
  dBtn(...RX_RETUT(),'연습 다시',  '#7d7393',!EX.prac,()=>{exPracStart();},20,'튜토리얼','book');
- if(EX.mod==='rep')exRepModal(S);}
+ if(SV.dev&&!EX.prac)dBtn(W-120,334,104,40,'개발자','#ff5fa8',true,()=>{EX.mod='dev';},15);
+ if(EX.mod==='rep')exRepModal(S);
+ if(EX.mod==='dev')exDevModal(S);}
+// 개발자 모드 전용: 다른 영웅 시험·초기화 (실제 이용자 화면에는 안 보임)
+function exDevReset(hero){SV.ex={wk:weekKey(),hero:hero||null,best:0,coins:0,tr:{},bon:{},mercs:[]};save();EX.mod=null;EX.st=null;if(EX.b)EX.b.o=null;EX.ph=hero?'home':'roul';EX.tab='fight';EX.rou=null;toastL(hero?'영웅 변경 · 이번 주 진행 초기화':'이번 주 초기화 · 룰렛부터');}
+function exDevModal(S){ctx.fillStyle='rgba(22,17,31,.85)';ctx.fillRect(0,0,W,H);hit(0,0,W,H,()=>{});dPanel(24,110,W-48,740);T('개발자 · 융합 원정',W/2,148,24,'#ff8fc8');
+ dBtn(W-84,124,48,44,'✕','#ff5a4d',true,()=>{EX.mod=null;},20);
+ T('영웅 바로 바꾸기 (이번 주 진행은 초기화)',W/2,192,15,'#fff','center',false);
+ EXH.forEach((id,i)=>{const f=FUS2.find(q=>q.id===id),x=44+(i%3)*154,y=210+Math.floor(i/3)*150,on=S.hero===id;dBox(x,y,142,138,18,on?'#7d6bb0':'#3b3450');
+  exRig(x+71,y+96,17,f.sp,f.cl,{atk:EXATK[EXB[id].c],p:-1,crown:true,idle:i});T(f.name,x+71,y+114,13,'#fff','center',false);T(['검','마법','활'][EXB[id].c],x+71,y+130,11,'#ffcf5a','center',false);
+  hit(x,y,142,138,()=>exDevReset(id));EX['dvR'+i]=[x,y,142,138];});
+ const bw=W-96,by=530;
+ dBtn(48,by,bw,54,'이번 주 초기화 (룰렛 다시 돌리기)','#4fa8ff',true,()=>exDevReset(null),18);EX.dvReset=[48,by,bw,54];
+ dBtn(48,by+64,bw,54,'원정 재화 +1,000','#ffb52e',true,()=>{S.coins+=1000;save();},18);
+ dBtn(48,by+128,bw/2-6,54,'장비 조각 +1,000','#c07bff',true,()=>{exgEnsure().sh+=1000;save();},16);
+ dBtn(54+bw/2,by+128,bw/2-6,54,'장비 전부 삭제','#ff5a4d',true,()=>{SV.exg=null;exgEnsure();save();toastL('장비 초기화');},16);
+ dBtn(48,by+192,bw/2-6,54,'최고 기록 +5층','#35c46a',true,()=>{S.best+=5;save();},16);
+ dBtn(54+bw/2,by+192,bw/2-6,54,'연습 튜토리얼','#7d7393',true,()=>{EX.mod=null;exPracStart();},16);
+ T('개발자 모드에서만 보여요 · 이 기기 저장만 바뀌고 다른 유저 데이터는 그대로',W/2,by+268,12,'#c9c2d8','center',false);}
 function exRepModal(S){ctx.fillStyle='rgba(22,17,31,.82)';ctx.fillRect(0,0,W,H);hit(0,0,W,H,()=>{});dPanel(30,200,W-60,520);T('반복할 스테이지',W/2,240,26,'#ffcf5a');
  dBtn(W-90,214,48,44,'✕','#ff5a4d',true,()=>{EX.mod=null;},20);
  const L=[];for(let s=S.best;s>=1&&L.length<12;s--)L.push(s);L.forEach((s,i)=>{const r=exRep(s);dBtn(50+(i%3)*150,276+Math.floor(i/3)*92,138,78,s+'스테이지','#4fa8ff',true,()=>{EX.mod=null;exStart(s,true);},20,'재화 '+r.c+' · 조각 '+r.sh);});
