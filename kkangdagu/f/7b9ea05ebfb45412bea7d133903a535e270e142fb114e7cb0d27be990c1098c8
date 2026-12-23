@@ -1,0 +1,573 @@
+/* 접속 관문: 업데이트 확인 → 로그인 → 게임 ID → 게임 시작. 게임(game.js)은 여기를 통과한 뒤에만 불러온다 */
+{
+  const API = 'AIzaSyDQ05hY9ClXknTwwvHWk_IUpbxFcP3ay6k',
+    PID = 'djgs-kkangdagu',
+    ID = 'https://identitytoolkit.googleapis.com/v1/',
+    TK = 'https://securetoken.googleapis.com/v1/token',
+    FS = `https://firestore.googleapis.com/v1/projects/${PID}/databases/(default)/documents`,
+    DP = `projects/${PID}/databases/(default)/documents`,
+    DEV = 'kdjoon6280@gmail.com';
+  const $ = (i) => document.getElementById(i),
+    esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+    wait = (t) => new Promise((r) => setTimeout(r, t));
+  const ls = {
+    get(k) {
+      try {
+        return JSON.parse(localStorage.getItem(k) || 'null');
+      } catch (e) {
+        return null;
+      }
+    },
+    set(k, v) {
+      try {
+        v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
+      } catch (e) {}
+    },
+  };
+  class Off extends Error {}
+  class Bad extends Error {
+    constructor(code, st) {
+      super(code);
+      this.code = code;
+      this.st = st;
+    }
+  }
+  /* 인터넷 요청: 연결이 안 되면 Off, 서버가 거절하면 Bad */
+  async function call(url, body, tok, method) {
+    const c = new AbortController(),
+      to = setTimeout(() => c.abort(), 12000);
+    let r;
+    try {
+      r = await fetch(url, {
+        method: method || (body ? 'POST' : 'GET'),
+        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(url.includes('sendOobCode') ? { 'X-Firebase-Locale': 'ko' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: c.signal,
+        cache: 'no-store',
+      });
+    } catch (e) {
+      throw new Off('offline');
+    } finally {
+      clearTimeout(to);
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      if (r.status >= 500) throw new Off('server');
+      throw new Bad(j.error?.message || j.error?.status || 'HTTP ' + r.status, j.error?.status || r.status);
+    }
+    return j;
+  }
+  /* 계정: t = m(메일 계정) / g(게스트) */
+  let acc = ls.get('kk3d-acc'),
+    tok = null,
+    tokT = 0;
+  const auth = (p, b) => call(`${ID}accounts:${p}?key=${API}`, b);
+  const keep = () => {
+    ls.set('kk3d-acc', acc);
+    if (acc?.t === 'g') ls.set('kk3d-guest', acc);
+  };
+  const take = (r, t, email) => {
+    acc = { ...(acc?.uid === r.localId ? acc : {}), t, uid: r.localId, rt: r.refreshToken, email: email || '' };
+    tok = r.idToken;
+    tokT = Date.now() + (+r.expiresIn || 3600) * 1000 - 120000;
+    keep();
+  };
+  async function token(force) {
+    if (tok && !force && Date.now() < tokT) return tok;
+    if (!acc?.rt) throw new Bad('NO_LOGIN');
+    const r = await call(`${TK}?key=${API}`, { grant_type: 'refresh_token', refresh_token: acc.rt });
+    tok = r.id_token;
+    tokT = Date.now() + (+r.expires_in || 3600) * 1000 - 120000;
+    acc.rt = r.refresh_token;
+    keep();
+    return tok;
+  }
+  const lookup = async () => (await auth('lookup', { idToken: await token() })).users[0];
+  /* 문서 읽기·쓰기 */
+  const F = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(Math.round(v)) } : { stringValue: String(v) }])),
+    U = (d) => Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, 'integerValue' in v ? +v.integerValue : v.stringValue]));
+  async function get(p) {
+    try {
+      const d = await call(`${FS}/${p}`, null, await token());
+      return { ...U(d), _t: d.updateTime };
+    } catch (e) {
+      if (e.st === 'NOT_FOUND' || e.st === 404) return null;
+      throw e;
+    }
+  }
+  const commit = async (writes) => call(`${FS}:commit`, { writes }, await token());
+
+  /* ── 게임이 쓰는 창구 ── */
+  const N = (window.KKN = {
+    dev: false,
+    get uid() {
+      return acc?.uid || 'none';
+    },
+    get name() {
+      return acc?.name || '';
+    },
+    get guest() {
+      return acc?.t === 'g';
+    },
+    get email() {
+      return acc?.email || '';
+    },
+    ver: () => {
+      try {
+        return JSON.parse(window.KK.ver());
+      } catch (e) {
+        return { app: 0, name: '웹', game: window.KKVER || 0 };
+      }
+    },
+    /* 서버 저장: 20초에 한 번, 나갈 때는 바로 */
+    last: '',
+    timer: 0,
+    busy: false,
+    push(S, now) {
+      N.S = S;
+      if (!acc?.name) return;
+      if (now) {
+        clearTimeout(N.timer);
+        N.timer = 0;
+        N.send();
+      } else if (!N.timer) N.timer = setTimeout(() => ((N.timer = 0), N.send()), 20000);
+    },
+    async send() {
+      if (N.busy || !N.S) return;
+      const j = JSON.stringify(N.S);
+      if (j === N.last) return;
+      N.busy = true;
+      const k = 'kk3d-sync:' + acc.uid,
+        t0 = ls.get(k),
+        w = (pre) => commit([{ update: { name: `${DP}/saves/${acc.uid}`, fields: F({ j, at: N.S.at || Date.now(), n: N.S.me.n }) }, ...(pre ? { currentDocument: pre } : {}) }]);
+      try {
+        let r;
+        try {
+          r = await w(t0 ? { updateTime: t0 } : { exists: false });
+        } catch (e) {
+          if (!(e instanceof Bad) || !/FAILED_PRECONDITION|ALREADY_EXISTS|NOT_FOUND|ABORTED/.test(e.st)) throw e;
+          /* 다른 기기에서 먼저 저장했다: 더 많이 깬 쪽을 남긴다 */
+          const c = await get('saves/' + acc.uid);
+          if (c && c.n > N.S.me.n) {
+            ls.set(k, c._t);
+            localStorage.setItem('kk3d:' + acc.uid, JSON.stringify({ S: JSON.parse(c.j) }));
+            N.S = null;
+            location.reload();
+            return;
+          }
+          r = await w(null);
+        }
+        ls.set(k, r.writeResults?.[0]?.updateTime || null);
+        N.last = j;
+        N.okAt = Date.now();
+      } catch (e) {
+        if (!N.timer) N.timer = setTimeout(() => ((N.timer = 0), N.send()), 60000);
+      } finally {
+        N.busy = false;
+      }
+    },
+    async logout() {
+      await Promise.race([N.send(), wait(3000)]);
+      ls.set('kk3d-acc', null);
+      N.S = null;
+      location.reload();
+    },
+    link() {
+      ls.set('kk3d-link', 1);
+      Promise.race([N.send(), wait(3000)]).then(() => location.reload());
+    },
+    async remove() {
+      const nk = acc.name.toLowerCase(),
+        id = acc.uid;
+      await commit([{ delete: `${DP}/saves/${id}` }, { delete: `${DP}/users/${id}` }, { delete: `${DP}/names/${nk}` }]);
+      try {
+        await auth('delete', { idToken: await token(true) });
+      } catch (e) {}
+      localStorage.removeItem('kk3d:' + id);
+      ls.set('kk3d-sync:' + id, null);
+      if (ls.get('kk3d-guest')?.uid === id) ls.set('kk3d-guest', null);
+      ls.set('kk3d-acc', null);
+      N.S = null;
+      location.reload();
+    },
+  });
+  document.addEventListener('visibilitychange', () => document.hidden && N.send());
+
+  /* ── 화면 ── */
+  const css = document.createElement('style');
+  css.textContent = `#gate{position:absolute;inset:0;z-index:8;background:#0d1114 url(room_pvt.jpg) 50% 46%/auto 128%;color:#f4efe2;display:flex;flex-direction:column;justify-content:flex-end;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+#gate:before{content:'';position:absolute;inset:0;background:linear-gradient(#070a0ccc,#070a0c33 30%,#070a0c77 55%,#070a0cf5)}
+#gate>*{position:relative}#gate h1{position:absolute;top:13%;left:0;right:0;margin:0;text-align:center;font-size:clamp(38px,12.5cqw,60px);font-weight:900;color:#ffe0a0;letter-spacing:-.02em;text-shadow:0 3px 0 #33240e,0 6px 18px #000}
+#gate h1 small{display:block;font-size:.3em;letter-spacing:.32em;color:#d9cfb6;font-weight:600;margin-top:8px}
+#gate .gp{margin:0 14px max(26px,env(safe-area-inset-bottom));padding:18px 16px;border-radius:12px;border:1px solid #8d7d58;background:linear-gradient(155deg,#2c3336f2,#101416f7);box-shadow:0 12px 34px #000a;display:grid;gap:11px;max-height:78%;overflow:auto}
+#gate h2{margin:0;font-size:22px;color:#ffd179;text-align:center;font-weight:900}#gate p{margin:0;font-size:14.5px;line-height:1.5;color:#dcd6c6;text-align:center}
+#gate button{font:inherit;font-weight:800;font-size:18px;min-height:54px;border-radius:8px;border:1px solid #7d8485;background:linear-gradient(#3d464b,#20272a);color:#f8f4e8;box-shadow:none;text-shadow:0 1px 2px #000}
+#gate button.g1{background:linear-gradient(#ffd98a,#e9a437);color:#2c1a05;border-color:#ffe8b4;text-shadow:none}#gate button.lk{min-height:42px;background:none;border:0;color:#e8c987;font-size:15px;text-decoration:underline}
+#gate button:disabled{opacity:.5}#gate label{display:grid;gap:4px;font-size:13.5px;color:#cfc7b2}
+#gate input{font:inherit;font-size:17px;padding:0 12px;height:50px;border-radius:8px;border:1px solid #6f7576;background:#0b0f11;color:#fff;user-select:text;-webkit-user-select:text;width:100%}
+#gate input:focus{outline:2px solid #ffc75e;border-color:#ffc75e}#gate .er{color:#ff9d87;font-weight:700;min-height:20px}#gate .ok{color:#8fe3a6}
+#gate .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#gate .tabs button{min-height:42px;font-size:16px}#gate .tabs .on{border-color:#ffc75e;color:#ffd179;background:#3a3424}
+#gate .rw2{display:grid;grid-template-columns:1fr auto;gap:8px}#gate .rw2 button{min-height:50px;padding:0 14px;font-size:16px}
+#gate .vr{position:absolute;top:10px;right:12px;font-size:12px;color:#b9b19c}
+#load{background:#0d1114 url(room_pvt.jpg) 50% 46%/auto 128%!important}#load:before{content:'';position:absolute;inset:0;background:#070a0cb8}#load>*{position:relative}#load #bar{border-color:#a48c59;background:#171c1e;border-radius:6px}#load #bar i{background:linear-gradient(#ffd98a,#e09a2c);transition:width .2s}
+#load b{color:#ffe0a0;-webkit-text-stroke:0;font-weight:900;text-shadow:0 3px 10px #000}#load span{-webkit-text-stroke:0;color:#f0e9d8;text-shadow:0 1px 4px #000;line-height:1.5}#load button{font-weight:800}`;
+  document.head.append(css);
+  const bar = (p, t) => {
+    $('bar').firstElementChild.style.width = p + '%';
+    if (t) $('lt').textContent = t;
+  };
+  let gate;
+  const show = (h) => {
+    if (!gate) {
+      gate = document.createElement('section');
+      gate.id = 'gate';
+      $('app').append(gate);
+    }
+    const v = N.ver();
+    gate.innerHTML = `<span class="vr">${esc(v.name)}${v.game ? ' · ' + v.game : ''}</span><h1>군대는 깡다구<small>육해공 총력전</small></h1><div class="gp">${h}</div>`;
+    $('load').hidden = true;
+    window.KK?.ok?.();
+    return gate;
+  };
+  const er = (t, ok) => {
+    const e = gate.querySelector('.er');
+    if (e) {
+      e.textContent = t;
+      e.classList.toggle('ok', !!ok);
+    }
+  };
+  const msgOf = (e) => {
+    if (e instanceof Off) return '인터넷에 연결하지 못했어요. 연결을 확인하고 다시 눌러 주세요';
+    const c = e.code || '';
+    if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(c)) return '메일 주소나 게임 비밀번호가 맞지 않아요';
+    if (/INVALID_EMAIL/.test(c)) return '메일 주소를 다시 확인해 주세요';
+    if (/WEAK_PASSWORD/.test(c)) return '비밀번호는 8자 이상으로 정해 주세요';
+    if (/TOO_MANY/.test(c)) return '너무 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요';
+    if (/USER_DISABLED/.test(c)) return '사용이 멈춘 계정이에요';
+    return '처리하지 못했어요. 잠시 뒤에 다시 해 주세요 (' + c.slice(0, 40) + ')';
+  };
+  const busy = (b, on) => gate.querySelectorAll('button,input').forEach((e) => (e.disabled = on));
+  const run = async (f) => {
+    busy(0, true);
+    er('');
+    try {
+      return await f();
+    } catch (e) {
+      if (gate) {
+        busy(0, false);
+        er(msgOf(e));
+      }
+      console.warn(e);
+    }
+  };
+
+  /* 첫 화면: 구글 계정 / 게스트 */
+  const first = () =>
+    new Promise((done) => {
+      const pick = () => {
+        const g = ls.get('kk3d-guest');
+        show(
+          `<button class="g1" id="gG">구글 계정으로 로그인</button><button id="gU">${g?.name ? `게스트로 계속 (${esc(g.name)})` : '게스트로 접속'}</button><p class="er"></p><p>게스트 기록은 이 휴대폰에서만 이어져요.<br>나중에 구글 계정에 연결할 수 있어요.</p>`,
+        );
+        $('gG').onclick = () => mail('in', done, pick);
+        $('gU').onclick = () =>
+          run(async () => {
+            if (g?.rt) {
+              acc = g;
+              tok = null;
+              try {
+                await token(true);
+                keep();
+                return done();
+              } catch (e) {
+                if (e instanceof Off && g.name) {
+                  keep();
+                  return done();
+                }
+                if (e instanceof Off) throw e;
+                acc = null;
+              }
+            }
+            take(await auth('signUp', { returnSecureToken: true }), 'g');
+            done();
+          });
+      };
+      pick();
+    });
+  /* 메일 계정: 모두 게임 화면 안에서. mode: in 로그인, up 처음 만들기, link 게스트 연결 */
+  function mail(mode, done, back, keepMail = '') {
+    const up = mode !== 'in';
+    show(
+      `<h2>${mode === 'link' ? '구글 계정 연결' : '구글 계정으로 로그인'}</h2>${mode === 'link' ? '' : `<div class="tabs"><button id="t1" class="${up ? '' : 'on'}">로그인</button><button id="t2" class="${up ? 'on' : ''}">처음이에요</button></div>`}
+<label>구글 메일 주소<input id="em" type="email" inputmode="email" autocapitalize="off" autocomplete="email" placeholder="example@gmail.com" value="${esc(keepMail)}"></label>
+<label>${up ? '게임 비밀번호 정하기 (8자 이상)' : '게임 비밀번호'}<input id="pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+${up ? '<label>한 번 더 입력<input id="pw2" type="password" autocomplete="new-password"></label><p>구글 비밀번호를 넣지 마세요. 이 게임에서만 쓸 새 비밀번호예요.</p>' : ''}
+<p class="er"></p><button class="g1" id="go">${mode === 'in' ? '로그인' : '확인 메일 받기'}</button>${mode === 'in' ? '<button class="lk" id="fg">비밀번호를 잊었어요</button>' : ''}<button class="lk" id="bk">뒤로</button>`,
+    );
+    const em = () => $('em').value.trim().toLowerCase();
+    if ($('t1')) {
+      $('t1').onclick = () => mail('in', done, back, em());
+      $('t2').onclick = () => mail('up', done, back, em());
+    }
+    $('bk').onclick = back;
+    const reset = (first) =>
+      run(async () => {
+        const m = em();
+        if (!/^\S+@\S+\.\S+$/.test(m)) throw new Bad('INVALID_EMAIL');
+        await auth('sendOobCode', { requestType: 'PASSWORD_RESET', email: m });
+        mail('in', done, back, m);
+        er((first ? '이미 있는 계정이에요. ' : '') + '비밀번호를 정하는 메일을 보냈어요. 메일에서 정한 뒤 여기서 로그인해 주세요', true);
+      });
+    if ($('fg')) $('fg').onclick = () => reset(false);
+    $('go').onclick = () =>
+      run(async () => {
+        const m = em(),
+          p = $('pw').value;
+        if (!/^\S+@\S+\.\S+$/.test(m)) throw new Bad('INVALID_EMAIL');
+        if (!p) throw new Bad('INVALID_PASSWORD');
+        if (up && p.length < 8) throw new Bad('WEAK_PASSWORD');
+        if (up && p !== $('pw2').value) {
+          busy(0, false);
+          return er('두 비밀번호가 서로 달라요');
+        }
+        try {
+          if (mode === 'in') take(await auth('signInWithPassword', { email: m, password: p, returnSecureToken: true }), 'm', m);
+          else if (mode === 'link') {
+            take(await auth('update', { idToken: await token(true), email: m, password: p, returnSecureToken: true }), 'm', m);
+            ls.set('kk3d-guest', null);
+            ls.set('kk3d-link', null);
+          } else take(await auth('signUp', { email: m, password: p, returnSecureToken: true }), 'm', m);
+        } catch (e) {
+          if (/EMAIL_EXISTS/.test(e.code)) {
+            if (mode === 'link') {
+              busy(0, false);
+              return er('이미 다른 기록이 있는 계정이에요. 다른 메일을 쓰거나, 로그아웃한 뒤 그 계정으로 로그인해 주세요');
+            }
+            return reset(true);
+          }
+          throw e;
+        }
+        await verify(done, back);
+      });
+  }
+  /* 메일 본인 확인: 메일의 버튼을 누르면 자동으로 넘어간다 */
+  async function verify(done, back) {
+    const u = await lookup();
+    if (u.emailVerified) {
+      await token(true);
+      return done();
+    }
+    const send = async () => auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: await token() });
+    const waiting = () => {
+      show(
+        `<h2>메일을 확인해 주세요</h2><p><b>${esc(acc.email)}</b> 로 확인 메일을 보냈어요.<br>메일의 링크를 누르고 이 화면으로 돌아오면 자동으로 넘어가요.</p><p>안 보이면 스팸함도 확인해 주세요.</p><p class="er"></p><button class="g1" id="ck">확인했어요</button><button id="rs">메일 다시 보내기</button><button class="lk" id="bk">다른 방법으로 접속</button>`,
+      );
+      $('ck').onclick = () => run(async () => ((await test()) ? 0 : (busy(0, false), er('아직 확인되지 않았어요. 메일의 링크를 눌러 주세요'))));
+      $('rs').onclick = () => run(async () => (await send(), busy(0, false), er('다시 보냈어요', true)));
+      $('bk').onclick = () => {
+        live = false;
+        ls.set('kk3d-acc', null);
+        acc = null;
+        location.reload();
+      };
+    };
+    let live = true;
+    const test = async () => {
+      if (!live) return true;
+      if (!(await lookup()).emailVerified) return false;
+      live = false;
+      await token(true);
+      done();
+      return true;
+    };
+    waiting();
+    try {
+      await send();
+    } catch (e) {
+      er(msgOf(e));
+    }
+    (async () => {
+      while (live) {
+        await wait(4000);
+        try {
+          if (live && !document.hidden) await test();
+        } catch (e) {}
+      }
+    })();
+  }
+
+  /* 게임 ID 만들기: 중복 확인을 통과해야 시작할 수 있다 */
+  const RSV = /운영자|관리자|개발자|admin|gm\d*$|깡다구/i;
+  const nick = () =>
+    new Promise((done) => {
+      show(
+        `<h2>게임 ID 만들기</h2><p>다른 사람에게 보이는 이름이에요.<br>한글, 영어, 숫자로 2~10자</p><div class="rw2"><input id="nm" maxlength="10" placeholder="게임 ID" autocomplete="off"><button id="ck">중복 확인</button></div><p class="er"></p><button class="g1" id="go" disabled>이 ID로 시작</button>`,
+      );
+      let okN = '';
+      const v = () => $('nm').value.trim(),
+        ok = (s) => /^[0-9A-Za-z가-힣]{2,10}$/.test(s);
+      $('nm').oninput = () => {
+        okN = '';
+        $('go').disabled = true;
+        er('');
+      };
+      $('ck').onclick = async () => {
+        const n = v();
+        if (!ok(n)) return er('한글, 영어, 숫자로 2~10자만 쓸 수 있어요');
+        if (RSV.test(n) && !N.dev) return er('쓸 수 없는 ID예요');
+        $('ck').disabled = true;
+        try {
+          if (await get('names/' + encodeURIComponent(n.toLowerCase()))) er('이미 쓰고 있는 ID예요');
+          else if (v() === n) {
+            okN = n;
+            $('go').disabled = false;
+            er('쓸 수 있는 ID예요', true);
+          }
+        } catch (e) {
+          er(msgOf(e));
+        }
+        $('ck').disabled = false;
+      };
+      $('go').onclick = async () => {
+        if (!okN || okN !== v()) return;
+        const n = okN,
+          at = Date.now();
+        $('go').disabled = true;
+        try {
+          await commit([
+            { update: { name: `${DP}/names/${n.toLowerCase()}`, fields: F({ uid: acc.uid, at }) }, currentDocument: { exists: false } },
+            { update: { name: `${DP}/users/${acc.uid}`, fields: F({ name: n, nk: n.toLowerCase(), at }) } },
+          ]);
+          acc.name = n;
+          keep();
+          done();
+        } catch (e) {
+          if (e instanceof Off) er(msgOf(e));
+          else er(/ALREADY_EXISTS|FAILED_PRECONDITION/.test(e.st) ? '방금 다른 사람이 만든 ID예요. 다른 ID를 써 주세요' : msgOf(e));
+          okN = '';
+        }
+      };
+    });
+
+  /* 업데이트: 앱(KK.check)이 확인하고 받는다. 끝나면 계속하거나 화면을 새로 연다 */
+  const update = () =>
+    new Promise((done) => {
+      if (!window.KK?.check) return done();
+      let fin = false;
+      const end = () => {
+        if (!fin) {
+          fin = true;
+          done();
+        }
+      };
+      const btn = (t, f) => {
+        $('load').querySelector('button')?.remove();
+        if (!t) return;
+        const b = document.createElement('button');
+        b.textContent = t;
+        b.onclick = () => {
+          b.remove();
+          f();
+        };
+        $('load').append(b);
+      };
+      window.kkUp = (o) => {
+        if (fin) return;
+        if (o.s === 'check') bar(4, '업데이트를 확인하는 중');
+        else if (o.s === 'down') bar(4 + o.p * 0.9, `${o.k === 'app' ? '새 버전' : '새 게임 내용'}을 받는 중 ${o.p}%`);
+        else if (o.s === 'apply') bar(97, '새 내용을 적용하는 중');
+        else if (o.s === 'install') {
+          bar(100, '새 버전을 설치하고 있어요. 설치 창이 뜨면 업데이트를 눌러 주세요');
+          btn('설치 창 다시 열기', () => window.KK.check());
+        } else if (o.s === 'perm') {
+          bar(100, '처음 한 번만 이 앱의 설치 허용이 필요해요');
+          btn('허용하러 가기', () => window.KK.perm());
+        } else if (o.s === 'err') {
+          bar(100, o.m);
+          btn('다시 시도', () => window.KK.check());
+        } else if (o.s === 'ready') {
+          btn('');
+          end();
+        }
+      };
+      window.KK.check();
+    });
+
+  const start = (src) =>
+    new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = ok;
+      s.onerror = () => no(Error(src));
+      document.body.append(s);
+    });
+  (async () => {
+    bar(2, '시작하는 중');
+    await update();
+    bar(20, '계정을 확인하는 중');
+    let online = true;
+    /* 이미 로그인한 적이 있으면 바로 이어 간다 */
+    if (acc) {
+      try {
+        await token(true);
+        if (acc.t === 'm' && !(await lookup()).emailVerified) await new Promise((d) => verify(d));
+      } catch (e) {
+        if (e instanceof Off) online = false;
+        else {
+          acc = null;
+          ls.set('kk3d-acc', null);
+        }
+      }
+      if (acc && online && acc.t === 'g' && ls.get('kk3d-link')) await new Promise((d) => mail('link', d, () => (ls.set('kk3d-link', null), d())));
+    }
+    if (!acc) await first();
+    /* 프로필과 서버 기록 */
+    for (let ok = false; !ok && online; ) {
+      try {
+        if (acc.t === 'm' && acc.email === DEV) {
+          try {
+            await get('dev/gate');
+            N.dev = true;
+          } catch (e) {
+            if (e instanceof Off) throw e;
+          }
+        }
+        const p = await get('users/' + acc.uid);
+        if (p) {
+          acc.name = p.name;
+          keep();
+        } else {
+          acc.name = '';
+          await nick();
+        }
+        const c = await get('saves/' + acc.uid),
+          k = 'kk3d:' + acc.uid,
+          me = ls.get(k);
+        if (c && (!me?.S || (c.at || 0) > (me.S.at || 0) || (c.n || 0) > (me.S.me?.n || 0))) localStorage.setItem(k, JSON.stringify({ S: JSON.parse(c.j) }));
+        ls.set('kk3d-sync:' + acc.uid, c ? c._t : null);
+        ok = true;
+      } catch (e) {
+        console.warn(e);
+        if (e instanceof Off && acc.name) online = false;
+        else
+          await new Promise((d) => {
+            show(`<h2>접속하지 못했어요</h2><p class="er">${esc(msgOf(e))}</p><button class="g1" id="rt">다시 시도</button><button class="lk" id="lo">처음 화면으로</button>`);
+            $('rt').onclick = d;
+            $('lo').onclick = () => {
+              ls.set('kk3d-acc', null);
+              location.reload();
+            };
+          });
+      }
+    }
+    N.online = online;
+    $('load').hidden = false;
+    gate?.remove();
+    gate = null;
+    bar(30, '전투 화면을 불러오는 중');
+    await start('game.js');
+  })().catch((e) => {
+    console.error(e);
+    bar(100, '시작하지 못했어요. 앱을 껐다가 다시 열어 주세요');
+  });
+}
